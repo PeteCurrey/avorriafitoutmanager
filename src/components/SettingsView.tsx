@@ -18,6 +18,7 @@ interface SettingsViewProps {
   purchases: FitoutPurchaseRecord[];
   tasks: FitoutTask[];
   onRefresh: () => Promise<void>;
+  onSignOut: () => void;
 }
 
 export function SettingsView({
@@ -28,6 +29,7 @@ export function SettingsView({
   purchases,
   tasks,
   onRefresh,
+  onSignOut,
 }: SettingsViewProps) {
   const dateStamp = new Date().toISOString().slice(0, 10);
 
@@ -132,12 +134,26 @@ export function SettingsView({
           <button
             type="button"
             onClick={() => void onRefresh()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 border border-[#292C2D] bg-[#161819] hover:border-[#3a3e40] text-xs uppercase tracking-wider text-[#F4F4F0]/80 cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 border border-[#292C2D] bg-[#161819] hover:border-[#3a3e40] text-xs uppercase tracking-wider text-[#F4F4F0]/80 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             Sync Database
           </button>
         </div>
+      </div>
+
+      <div className="border border-[#292C2D] bg-[#202324] p-5 flex items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#F4F4F0]">Session</h2>
+          <p className="text-xs text-[#F4F4F0]/55 mt-0.5">Sign out of Avorria Workshop on this device.</p>
+        </div>
+        <button
+          type="button"
+          onClick={onSignOut}
+          className="min-h-[42px] px-4 border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-xs uppercase tracking-wider text-rose-200 cursor-pointer"
+        >
+          Sign Out
+        </button>
       </div>
     </div>
   );

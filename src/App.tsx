@@ -1,32 +1,51 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { Menu } from 'lucide-react';
+import { WifiOff } from 'lucide-react';
+import { BottomNav, type MobileTab } from './components/BottomNav';
 import { ChecklistView } from './components/ChecklistView';
 import { DashboardView } from './components/DashboardView';
 import { InventoryView } from './components/InventoryView';
 import { ItemDrawer } from './components/ItemDrawer';
 import { LoginScreen } from './components/LoginScreen';
+import { MobileHeader } from './components/MobileHeader';
 import { PurchaseModal } from './components/PurchaseModal';
 import { SettingsView } from './components/SettingsView';
 import { ShoppingListView } from './components/ShoppingListView';
 import { NAV_ITEMS, Sidebar, type NavSection } from './components/Sidebar';
 import { SuppliersView } from './components/SuppliersView';
+import { ToastBanner, type ToastMessage } from './components/Toast';
+import { WorkshopHubView } from './components/WorkshopHubView';
 import { ZonesView } from './components/ZonesView';
 import { useFitoutData } from './hooks/useFitoutData';
+import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { OWNER_USER_ID, supabase } from './lib/supabase';
-import type { FitoutItem, FitoutTask } from './types/fitout';
+import { calcOutstanding, type FitoutItem, type FitoutTask, type ItemStatus } from './types/fitout';
+
+type ActiveRoute = NavSection | 'workshop';
+
+const WORKSHOP_SUBSECTIONS: NavSection[] = ['zones', 'checklist', 'specialist', 'consumables', 'suppliers'];
 
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [unauthorizedMsg, setUnauthorizedMsg] = useState<string | null>(null);
-  const [activeNav, setActiveNav] = useState<NavSection>('dashboard');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeNav, setActiveNav] = useState<ActiveRoute>('dashboard');
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<FitoutItem | null>(null);
   const [purchaseModalOpen, setPurchaseModalOpen] = useState(false);
   const [purchaseItemId, setPurchaseItemId] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const isOnline = useOnlineStatus();
+
+  const showToast = useCallback((type: 'success' | 'error', text: string) => {
+    const id = Date.now();
+    setToast({ id, type, text });
+    window.setTimeout(() => {
+      setToast((curr) => (curr?.id === id ? null : curr));
+    }, 3200);
+  }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -58,10 +77,32 @@ export function App() {
   const isAuthorised = Boolean(session && session.user.id === OWNER_USER_ID);
   const data = useFitoutData(isAuthorised);
 
+  const guardOnline = useCallback(
+    async <T,>(fn: () => Promise<T>, successMsg?: string): Promise<T | undefined> => {
+      if (!isOnline) {
+        showToast('error', 'Offline — changes cannot be saved until connection returns.');
+        throw new Error('Offline — changes cannot be saved until connection returns.');
+      }
+      try {
+        const res = await fn();
+        if (successMsg) showToast('success', successMsg);
+        return res;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Operation failed.';
+        showToast('error', msg);
+        throw err;
+      }
+    },
+    [isOnline, showToast]
+  );
+
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-[#161819] flex items-center justify-center text-xs uppercase tracking-[0.2em] text-[#F4F4F0]/50">
-        Initialising Avorria Workshop…
+      <div className="min-h-screen bg-[#161819] flex flex-col items-center justify-center gap-4 px-6">
+        <img src="/avorria-mark.svg" alt="Avorria" className="w-12 h-12 rounded-sm" />
+        <div className="text-[11px] uppercase tracking-[0.22em] text-[#F4F4F0]/55">
+          Avorria Workshop
+        </div>
       </div>
     );
   }
@@ -85,20 +126,36 @@ export function App() {
     setPurchaseModalOpen(true);
   };
 
+  const handleMobileTab = (tab: MobileTab) => {
+    if (tab === 'home') setActiveNav('dashboard');
+    else if (tab === 'inventory') setActiveNav('inventory');
+    else if (tab === 'shopping') setActiveNav('shopping');
+    else if (tab === 'workshop') setActiveNav('workshop');
+    else if (tab === 'settings') setActiveNav('settings');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleSaveItem = async (payload: Partial<FitoutItem>, existingId?: string) => {
-    if (existingId) {
-      await data.updateItem(existingId, payload);
-    } else {
-      await data.createItem(payload);
-    }
+    await guardOnline(
+      () => (existingId ? data.updateItem(existingId, payload) : data.createItem(payload)),
+      existingId ? 'Item updated' : 'Item added'
+    );
+  };
+
+  const handleUpdateItem = async (id: string, patch: Partial<FitoutItem>) => {
+    await guardOnline(() => data.updateItem(id, patch), 'Quantity updated');
   };
 
   const handleToggleTask = (task: FitoutTask) => {
     const nextStatus = task.status === 'completed' ? 'pending' : 'completed';
-    void data.updateTask(task.id, {
-      status: nextStatus,
-      completion_date: nextStatus === 'completed' ? new Date().toISOString().slice(0, 10) : null,
-    });
+    void guardOnline(
+      () =>
+        data.updateTask(task.id, {
+          status: nextStatus,
+          completion_date: nextStatus === 'completed' ? new Date().toISOString().slice(0, 10) : null,
+        }),
+      nextStatus === 'completed' ? 'Task completed' : 'Task reopened'
+    );
   };
 
   const specialistItems = data.items.filter(
@@ -107,52 +164,63 @@ export function App() {
   const consumableItems = data.items.filter(
     (i) => i.is_consumable || i.category_id === data.categories.find((c) => c.code === '12')?.id
   );
+  const outstandingShoppingCount = data.items.filter(
+    (i) => i.status !== 'not_required' && calcOutstanding(i) > 0
+  ).length;
 
-  const currentNavLabel = NAV_ITEMS.find((n) => n.id === activeNav)?.label ?? 'Dashboard';
+  const isWorkshopSubscreen = activeNav !== 'workshop' && WORKSHOP_SUBSECTIONS.includes(activeNav as NavSection);
+  const currentNavLabel =
+    activeNav === 'workshop'
+      ? 'Workshop'
+      : activeNav === 'dashboard'
+        ? 'Avorria Workshop'
+        : NAV_ITEMS.find((n) => n.id === activeNav)?.label ?? 'Avorria Workshop';
 
   return (
-    <div className="min-h-screen bg-[#161819] text-[#F4F4F0] flex">
+    <div className="min-h-screen bg-[#161819] text-[#F4F4F0] flex overflow-x-hidden">
       <Sidebar
-        active={activeNav}
+        active={activeNav === 'workshop' ? 'zones' : activeNav}
         onSelect={setActiveNav}
         onSignOut={() => void supabase.auth.signOut()}
-        mobileOpen={mobileMenuOpen}
-        onCloseMobile={() => setMobileMenuOpen(false)}
+        mobileOpen={false}
+        onCloseMobile={() => {}}
         userEmail={session?.user.email ?? 'pete@avorria.com'}
       />
 
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Mobile/Tablet Top Bar */}
-        <header className="lg:hidden flex items-center justify-between px-4 py-3 border-b border-[#292C2D] bg-[#161819] sticky top-0 z-30">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="p-1.5 border border-[#292C2D] text-[#F4F4F0]"
-              aria-label="Open navigation"
-            >
-              <Menu className="w-4 h-4" />
-            </button>
-            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#F4F4F0]">
-              {currentNavLabel}
-            </span>
-          </div>
-          <img src="/avorria-mark.svg" alt="Avorria" className="w-6 h-6 rounded-sm" />
-        </header>
+        <MobileHeader
+          title={currentNavLabel}
+          showBack={isWorkshopSubscreen}
+          onBack={() => setActiveNav('workshop')}
+          isOnline={isOnline}
+        />
 
-        <main className="flex-1 p-5 sm:p-7 max-w-[1440px] w-full mx-auto">
+        {!isOnline && (
+          <div className="bg-amber-500/15 border-b border-amber-500/40 px-4 py-2 text-xs text-amber-200 flex items-center justify-center gap-2">
+            <WifiOff className="w-3.5 h-3.5 shrink-0" />
+            <span>Offline mode — edits are disabled until connection returns.</span>
+          </div>
+        )}
+
+        <main className="flex-1 p-4 sm:p-6 lg:p-7 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-8 max-w-[1440px] w-full mx-auto">
           {data.error && (
-            <div className="mb-5 border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200 flex items-center justify-between">
+            <div className="mb-4 border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200 flex items-center justify-between gap-3">
               <span>{data.error}</span>
-              <button type="button" onClick={() => void data.refresh()} className="underline cursor-pointer">
+              <button type="button" onClick={() => void data.refresh()} className="underline shrink-0 cursor-pointer">
                 Retry
               </button>
             </div>
           )}
 
           {data.loading && data.items.length === 0 ? (
-            <div className="py-16 text-center text-xs uppercase tracking-[0.18em] text-[#F4F4F0]/50">
-              Loading workshop inventory…
+            <div className="space-y-3 py-4" aria-label="Loading workshop data">
+              <div className="h-20 bg-[#202324] border border-[#292C2D] animate-pulse" />
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+                {[1, 2, 3, 4].map((n) => (
+                  <div key={n} className="h-20 bg-[#202324] border border-[#292C2D] animate-pulse" />
+                ))}
+              </div>
+              <div className="h-48 bg-[#202324] border border-[#292C2D] animate-pulse" />
             </div>
           ) : (
             <>
@@ -173,17 +241,19 @@ export function App() {
               {activeNav === 'inventory' && (
                 <InventoryView
                   title="Workshop Inventory"
-                  subtitle="Complete Sprinter L3H2 tool, equipment & consumable register"
+                  subtitle="Sprinter L3H2 tools, equipment & supplies"
                   items={data.items}
                   categories={data.categories}
                   zones={data.zones}
                   suppliers={data.suppliers}
                   onAddItem={openAddDrawer}
                   onEditItem={openEditDrawer}
-                  onDuplicateItem={data.duplicateItem}
-                  onDeleteItem={data.deleteItem}
-                  onUpdateItem={data.updateItem}
-                  onBulkStatus={data.bulkUpdateStatus}
+                  onDuplicateItem={(it) => guardOnline(() => data.duplicateItem(it), 'Item duplicated').then(() => undefined)}
+                  onDeleteItem={(id) => guardOnline(() => data.deleteItem(id), 'Item deleted').then(() => undefined)}
+                  onUpdateItem={handleUpdateItem}
+                  onBulkStatus={(ids: string[], st: ItemStatus) =>
+                    guardOnline(() => data.bulkUpdateStatus(ids, st), 'Bulk status updated').then(() => undefined)
+                  }
                   onOrderItem={openPurchaseModal}
                 />
               )}
@@ -195,8 +265,26 @@ export function App() {
                   suppliers={data.suppliers}
                   purchases={data.purchases}
                   onOrderItem={openPurchaseModal}
-                  onUpdatePurchase={data.updatePurchase}
+                  onUpdatePurchase={(id, patch) =>
+                    guardOnline(() => data.updatePurchase(id, patch), 'Purchase updated').then(() => undefined)
+                  }
                   onEditItem={openEditDrawer}
+                />
+              )}
+
+              {activeNav === 'workshop' && (
+                <WorkshopHubView
+                  zonesCount={data.zones.length}
+                  zonesReadyCount={
+                    data.zones.filter(
+                      (z) => z.installation_status === 'installed' || z.installation_status === 'verified'
+                    ).length
+                  }
+                  tasksOpenCount={data.tasks.filter((t) => t.status !== 'completed').length}
+                  specialistCount={specialistItems.length}
+                  consumablesCount={consumableItems.length}
+                  suppliersCount={data.suppliers.length}
+                  onSelectSection={setActiveNav}
                 />
               )}
 
@@ -205,7 +293,9 @@ export function App() {
                   zones={data.zones}
                   items={data.items}
                   tasks={data.tasks}
-                  onUpdateZone={data.updateZone}
+                  onUpdateZone={(id, patch) =>
+                    guardOnline(() => data.updateZone(id, patch), 'Zone updated').then(() => undefined)
+                  }
                   onEditItem={openEditDrawer}
                 />
               )}
@@ -213,17 +303,19 @@ export function App() {
               {activeNav === 'specialist' && (
                 <InventoryView
                   title="Specialist Equipment"
-                  subtitle="Precision alignment, suspension damper, frame prep & electronic diagnostics"
+                  subtitle="Precision alignment, suspension & diagnostics"
                   items={specialistItems}
                   categories={data.categories}
                   zones={data.zones}
                   suppliers={data.suppliers}
                   onAddItem={openAddDrawer}
                   onEditItem={openEditDrawer}
-                  onDuplicateItem={data.duplicateItem}
-                  onDeleteItem={data.deleteItem}
-                  onUpdateItem={data.updateItem}
-                  onBulkStatus={data.bulkUpdateStatus}
+                  onDuplicateItem={(it) => guardOnline(() => data.duplicateItem(it), 'Item duplicated').then(() => undefined)}
+                  onDeleteItem={(id) => guardOnline(() => data.deleteItem(id), 'Item deleted').then(() => undefined)}
+                  onUpdateItem={handleUpdateItem}
+                  onBulkStatus={(ids: string[], st: ItemStatus) =>
+                    guardOnline(() => data.bulkUpdateStatus(ids, st), 'Bulk status updated').then(() => undefined)
+                  }
                   onOrderItem={openPurchaseModal}
                 />
               )}
@@ -231,17 +323,19 @@ export function App() {
               {activeNav === 'consumables' && (
                 <InventoryView
                   title="Consumables & Supplies"
-                  subtitle="Greases, fluids, cables, hydraulic hardware, pads & workshop PPE"
+                  subtitle="Greases, fluids, cables, pads & PPE"
                   items={consumableItems}
                   categories={data.categories}
                   zones={data.zones}
                   suppliers={data.suppliers}
                   onAddItem={openAddDrawer}
                   onEditItem={openEditDrawer}
-                  onDuplicateItem={data.duplicateItem}
-                  onDeleteItem={data.deleteItem}
-                  onUpdateItem={data.updateItem}
-                  onBulkStatus={data.bulkUpdateStatus}
+                  onDuplicateItem={(it) => guardOnline(() => data.duplicateItem(it), 'Item duplicated').then(() => undefined)}
+                  onDeleteItem={(id) => guardOnline(() => data.deleteItem(id), 'Item deleted').then(() => undefined)}
+                  onUpdateItem={handleUpdateItem}
+                  onBulkStatus={(ids: string[], st: ItemStatus) =>
+                    guardOnline(() => data.bulkUpdateStatus(ids, st), 'Bulk status updated').then(() => undefined)
+                  }
                   onOrderItem={openPurchaseModal}
                 />
               )}
@@ -250,9 +344,9 @@ export function App() {
                 <ChecklistView
                   tasks={data.tasks}
                   zones={data.zones}
-                  onCreateTask={data.createTask}
-                  onUpdateTask={data.updateTask}
-                  onDeleteTask={data.deleteTask}
+                  onCreateTask={(p) => guardOnline(() => data.createTask(p), 'Task added').then(() => undefined)}
+                  onUpdateTask={(id, p) => guardOnline(() => data.updateTask(id, p), 'Task updated').then(() => undefined)}
+                  onDeleteTask={(id) => guardOnline(() => data.deleteTask(id), 'Task deleted').then(() => undefined)}
                 />
               )}
 
@@ -260,9 +354,9 @@ export function App() {
                 <SuppliersView
                   suppliers={data.suppliers}
                   items={data.items}
-                  onCreateSupplier={data.createSupplier}
-                  onUpdateSupplier={data.updateSupplier}
-                  onDeleteSupplier={data.deleteSupplier}
+                  onCreateSupplier={(p) => guardOnline(() => data.createSupplier(p), 'Supplier added').then(() => undefined)}
+                  onUpdateSupplier={(id, p) => guardOnline(() => data.updateSupplier(id, p), 'Supplier updated').then(() => undefined)}
+                  onDeleteSupplier={(id) => guardOnline(() => data.deleteSupplier(id), 'Supplier deleted').then(() => undefined)}
                 />
               )}
 
@@ -274,13 +368,22 @@ export function App() {
                   items={data.items}
                   purchases={data.purchases}
                   tasks={data.tasks}
-                  onRefresh={data.refresh}
+                  onRefresh={() => guardOnline(() => data.refresh(), 'Synced with Supabase').then(() => undefined)}
+                  onSignOut={() => void supabase.auth.signOut()}
                 />
               )}
             </>
           )}
         </main>
       </div>
+
+      <BottomNav
+        activeSection={activeNav}
+        onSelectTab={handleMobileTab}
+        outstandingShoppingCount={outstandingShoppingCount}
+      />
+
+      <ToastBanner toast={toast} />
 
       <ItemDrawer
         open={drawerOpen}
@@ -291,6 +394,7 @@ export function App() {
         purchases={data.purchases}
         defaultIsConsumable={activeNav === 'consumables'}
         defaultIsSpecialist={activeNav === 'specialist'}
+        isOnline={isOnline}
         onClose={() => setDrawerOpen(false)}
         onSave={handleSaveItem}
       />
@@ -300,8 +404,9 @@ export function App() {
         items={data.items}
         suppliers={data.suppliers}
         preselectedItemId={purchaseItemId}
+        isOnline={isOnline}
         onClose={() => setPurchaseModalOpen(false)}
-        onSubmit={data.createPurchase}
+        onSubmit={(p) => guardOnline(() => data.createPurchase(p), 'Purchase recorded').then(() => undefined)}
       />
     </div>
   );

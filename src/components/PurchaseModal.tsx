@@ -12,6 +12,7 @@ interface PurchaseModalProps {
   items: FitoutItem[];
   suppliers: FitoutSupplier[];
   preselectedItemId?: string | null;
+  isOnline: boolean;
   onClose: () => void;
   onSubmit: (payload: {
     item_id: string;
@@ -32,6 +33,7 @@ export function PurchaseModal({
   items,
   suppliers,
   preselectedItemId,
+  isOnline,
   onClose,
   onSubmit,
 }: PurchaseModalProps) {
@@ -83,6 +85,10 @@ export function PurchaseModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isOnline) {
+      setError('You are offline. Reconnect before recording a purchase.');
+      return;
+    }
     if (!itemId) {
       setError('Please select an inventory item.');
       return;
@@ -118,19 +124,26 @@ export function PurchaseModal({
   const lineTotal = (Math.max(1, quantity) * (Number(unitPrice) || 0)) || 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
       <div className="fixed inset-0 bg-black/75" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-lg bg-[#202324] border border-[#292C2D]">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#292C2D] bg-[#161819]">
+      <form
+        onSubmit={handleSubmit}
+        className="relative z-10 w-full sm:max-w-lg bg-[#202324] border-t sm:border border-[#292C2D] rounded-t-lg sm:rounded-none max-h-[90vh] flex flex-col pb-[env(safe-area-inset-bottom)]"
+      >
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#292C2D] bg-[#161819] shrink-0">
           <h2 className="text-sm font-semibold uppercase tracking-wider text-[#F4F4F0]">
-            Record Purchase / Order
+            Record Purchase
           </h2>
-          <button type="button" onClick={onClose} className="text-[#F4F4F0]/60 hover:text-[#F4F4F0] cursor-pointer">
-            <X className="w-4 h-4" />
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-9 h-9 flex items-center justify-center text-[#F4F4F0]/60 hover:text-[#F4F4F0] cursor-pointer"
+          >
+            <X className="w-5 h-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-4">
+        <div className="p-5 space-y-4 overflow-y-auto">
           {error && (
             <div className="border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
               {error}
@@ -144,7 +157,7 @@ export function PurchaseModal({
             <select
               value={itemId}
               onChange={(e) => handleItemChange(e.target.value)}
-              className="w-full bg-[#161819] border border-[#292C2D] px-3 py-2 text-sm text-[#F4F4F0]"
+              className="w-full min-h-[44px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
             >
               {items.map((i) => (
                 <option key={i.id} value={i.id}>
@@ -154,19 +167,19 @@ export function PurchaseModal({
             </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
-                Purchase Status
+                Status
               </label>
               <select
                 value={purchaseStatus}
                 onChange={(e) =>
                   setPurchaseStatus(e.target.value as 'ordered' | 'partially_received' | 'received')
                 }
-                className="w-full bg-[#161819] border border-[#292C2D] px-3 py-2 text-sm text-[#F4F4F0]"
+                className="w-full min-h-[44px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
               >
-                <option value="ordered">Ordered (Awaiting Delivery)</option>
+                <option value="ordered">Ordered</option>
                 <option value="partially_received">Partially Received</option>
                 <option value="received">Received (In Stock)</option>
               </select>
@@ -178,7 +191,7 @@ export function PurchaseModal({
               <select
                 value={supplierId}
                 onChange={(e) => setSupplierId(e.target.value)}
-                className="w-full bg-[#161819] border border-[#292C2D] px-3 py-2 text-sm text-[#F4F4F0]"
+                className="w-full min-h-[44px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
               >
                 <option value="">Unassigned</option>
                 {suppliers.map((s) => (
@@ -193,37 +206,39 @@ export function PurchaseModal({
           <div className="grid grid-cols-3 gap-3">
             <div>
               <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
-                Qty Ordered
+                Qty
               </label>
               <input
                 type="number"
+                inputMode="numeric"
                 min={1}
                 value={quantity}
                 onChange={(e) => setQuantity(Math.max(1, Number(e.target.value)))}
-                className="w-full bg-[#161819] border border-[#292C2D] px-3 py-2 text-sm tabular-nums text-[#F4F4F0]"
+                className="w-full min-h-[44px] bg-[#161819] border border-[#292C2D] px-3 text-sm tabular-nums text-[#F4F4F0]"
               />
             </div>
 
             {purchaseStatus === 'partially_received' ? (
               <div>
                 <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
-                  Qty Received
+                  Received
                 </label>
                 <input
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   max={quantity}
                   value={receivedQty}
                   onChange={(e) => setReceivedQty(Math.min(quantity, Math.max(0, Number(e.target.value))))}
-                  className="w-full bg-[#161819] border border-[#292C2D] px-3 py-2 text-sm tabular-nums text-[#F4F4F0]"
+                  className="w-full min-h-[44px] bg-[#161819] border border-[#292C2D] px-3 text-sm tabular-nums text-[#F4F4F0]"
                 />
               </div>
             ) : (
               <div>
                 <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
-                  Line Total
+                  Total
                 </label>
-                <div className="w-full bg-[#161819]/60 border border-[#292C2D] px-3 py-2 text-sm tabular-nums text-[#89917A]">
+                <div className="w-full min-h-[44px] bg-[#161819]/60 border border-[#292C2D] px-3 flex items-center text-sm tabular-nums text-[#89917A]">
                   {formatGBP(lineTotal)}
                 </div>
               </div>
@@ -231,15 +246,16 @@ export function PurchaseModal({
 
             <div>
               <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
-                Actual Unit (£)
+                Unit (£)
               </label>
               <input
                 type="number"
+                inputMode="decimal"
                 step="0.01"
                 min="0"
                 value={unitPrice}
                 onChange={(e) => setUnitPrice(e.target.value)}
-                className="w-full bg-[#161819] border border-[#292C2D] px-3 py-2 text-sm tabular-nums text-[#F4F4F0]"
+                className="w-full min-h-[44px] bg-[#161819] border border-[#292C2D] px-3 text-sm tabular-nums text-[#F4F4F0]"
               />
             </div>
           </div>
@@ -247,59 +263,59 @@ export function PurchaseModal({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
-                Order Reference
+                Order Ref
               </label>
               <input
                 type="text"
                 value={orderRef}
                 onChange={(e) => setOrderRef(e.target.value)}
                 placeholder="PO / Invoice #"
-                className="w-full bg-[#161819] border border-[#292C2D] px-3 py-2 text-sm text-[#F4F4F0]"
+                className="w-full min-h-[44px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
               />
             </div>
             <div>
               <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
-                Purchase Date
+                Date
               </label>
               <input
                 type="date"
                 value={purchaseDate}
                 onChange={(e) => setPurchaseDate(e.target.value)}
-                className="w-full bg-[#161819] border border-[#292C2D] px-3 py-2 text-sm text-[#F4F4F0]"
+                className="w-full min-h-[44px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
               />
             </div>
           </div>
 
           <div>
             <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
-              Purchasing Notes
+              Notes
             </label>
             <input
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full bg-[#161819] border border-[#292C2D] px-3 py-2 text-sm text-[#F4F4F0]"
+              className="w-full min-h-[44px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
             />
           </div>
+        </div>
 
-          <div className="flex justify-end gap-3 pt-3 border-t border-[#292C2D]">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 border border-[#292C2D] text-xs uppercase tracking-wider text-[#F4F4F0]/75 cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="px-5 py-2 bg-[#89917A] hover:bg-[#97a087] disabled:opacity-50 text-[#161819] text-xs font-semibold uppercase tracking-wider cursor-pointer"
-            >
-              {saving ? 'Recording…' : 'Record Purchase'}
-            </button>
-          </div>
-        </form>
-      </div>
+        <div className="flex gap-3 px-5 py-3.5 border-t border-[#292C2D] bg-[#161819] shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex-1 sm:flex-none min-h-[44px] px-4 border border-[#292C2D] text-xs uppercase tracking-wider text-[#F4F4F0]/75 cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={saving || !isOnline}
+            className="flex-1 sm:flex-none min-h-[44px] px-5 bg-[#89917A] hover:bg-[#97a087] disabled:opacity-50 text-[#161819] text-xs font-semibold uppercase tracking-wider cursor-pointer"
+          >
+            {saving ? 'Recording…' : 'Record Purchase'}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }
