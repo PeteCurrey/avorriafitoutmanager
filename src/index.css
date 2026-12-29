@@ -7,6 +7,8 @@
     --avorria-obsidian: #161819;
     --avorria-sage: #89917A;
     --avorria-soft-white: #F4F4F0;
+    --avorria-radius-control: 4px;
+    --avorria-radius-card: 6px;
   }
 
   html {
@@ -17,6 +19,20 @@
 
   .tabular-nums {
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Match avorria.com slight radius on controls and inset boxes; full-width bands stay square */
+  button:not(.rounded-full):not(.rounded-none):not([class*="border-l-2"]),
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    border-radius: var(--avorria-radius-control);
+  }
+}
+
+@layer utilities {
+  .border:not(.border-t):not(.border-b):not(.border-l):not(.border-r):not(.rounded-full):not(.rounded-none):not(.rounded-t-lg) {
+    border-radius: var(--avorria-radius-card);
   }
 }
 
