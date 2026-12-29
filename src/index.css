@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --avorria-graphite: #292C2D;
+    --avorria-deep-graphite: #202324;
+    --avorria-obsidian: #161819;
+    --avorria-sage: #89917A;
+    --avorria-soft-white: #F4F4F0;
+  }
+
+  html {
+    font-family: "Work Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: #161819;
+    color: #F4F4F0;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Subtle custom scrollbars for dark engineering UI */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #161819;
+}
+::-webkit-scrollbar-thumb {
+  background: #292C2D;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3a3e40;
+}
