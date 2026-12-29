@@ -1,39 +1,50 @@
-import { Home, Package, Settings, ShoppingCart, Wrench } from 'lucide-react';
+import { ArrowLeftRight, Home, MapPin, Menu, Package } from 'lucide-react';
 import type { NavSection } from './Sidebar';
 
-export type MobileTab = 'home' | 'inventory' | 'shopping' | 'workshop' | 'settings';
+export type MobileTab = 'home' | 'inventory' | 'locations' | 'transfers' | 'more';
 
 interface BottomNavProps {
-  activeSection: NavSection | 'workshop';
+  activeSection: NavSection | 'more';
   onSelectTab: (tab: MobileTab) => void;
-  outstandingShoppingCount: number;
+  openTransfersCount: number;
 }
 
-const WORKSHOP_SUBSECTIONS: NavSection[] = ['zones', 'checklist', 'specialist', 'consumables', 'suppliers'];
+const MORE_SUBSECTIONS: NavSection[] = [
+  'assets',
+  'shopping',
+  'reports',
+  'stocktake',
+  'zones',
+  'checklist',
+  'specialist',
+  'consumables',
+  'suppliers',
+  'settings',
+];
 
-export function getActiveMobileTab(section: NavSection | 'workshop'): MobileTab {
+export function getActiveMobileTab(section: NavSection | 'more'): MobileTab {
   if (section === 'dashboard') return 'home';
   if (section === 'inventory') return 'inventory';
-  if (section === 'shopping') return 'shopping';
-  if (section === 'settings') return 'settings';
-  if (section === 'workshop' || WORKSHOP_SUBSECTIONS.includes(section)) return 'workshop';
+  if (section === 'locations') return 'locations';
+  if (section === 'transfers') return 'transfers';
+  if (section === 'more' || MORE_SUBSECTIONS.includes(section)) return 'more';
   return 'home';
 }
 
-export function BottomNav({ activeSection, onSelectTab, outstandingShoppingCount }: BottomNavProps) {
+export function BottomNav({ activeSection, onSelectTab, openTransfersCount }: BottomNavProps) {
   const activeTab = getActiveMobileTab(activeSection);
 
   const tabs: Array<{ id: MobileTab; label: string; icon: typeof Home; badge?: number }> = [
     { id: 'home', label: 'Home', icon: Home },
     { id: 'inventory', label: 'Inventory', icon: Package },
+    { id: 'locations', label: 'Locations', icon: MapPin },
     {
-      id: 'shopping',
-      label: 'Shopping',
-      icon: ShoppingCart,
-      badge: outstandingShoppingCount > 0 ? outstandingShoppingCount : undefined,
+      id: 'transfers',
+      label: 'Transfers',
+      icon: ArrowLeftRight,
+      badge: openTransfersCount > 0 ? openTransfersCount : undefined,
     },
-    { id: 'workshop', label: 'Workshop', icon: Wrench },
-    { id: 'settings', label: 'Settings', icon: Settings },
+    { id: 'more', label: 'More', icon: Menu },
   ];
 
   return (
@@ -53,9 +64,7 @@ export function BottomNav({ activeSection, onSelectTab, outstandingShoppingCount
                 isActive ? 'text-[#89917A]' : 'text-[#F4F4F0]/60'
               }`}
             >
-              {isActive && (
-                <span className="absolute top-0 inset-x-4 h-0.5 bg-[#89917A]" />
-              )}
+              {isActive && <span className="absolute top-0 inset-x-3 h-0.5 bg-[#89917A]" />}
               <div className="relative">
                 <Icon className="w-5 h-5" />
                 {badge !== undefined && (

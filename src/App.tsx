@@ -1,29 +1,46 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { WifiOff } from 'lucide-react';
+import { AssetRegisterView } from './components/AssetRegisterView';
 import { BottomNav, type MobileTab } from './components/BottomNav';
 import { ChecklistView } from './components/ChecklistView';
 import { DashboardView } from './components/DashboardView';
 import { InventoryView } from './components/InventoryView';
 import { ItemDrawer } from './components/ItemDrawer';
+import { LocationsView } from './components/LocationsView';
 import { LoginScreen } from './components/LoginScreen';
 import { MobileHeader } from './components/MobileHeader';
+import { MoreHubView } from './components/MoreHubView';
 import { PurchaseModal } from './components/PurchaseModal';
+import { QrScannerModal } from './components/QrScannerModal';
+import { ReportsView } from './components/ReportsView';
 import { SettingsView } from './components/SettingsView';
 import { ShoppingListView } from './components/ShoppingListView';
 import { NAV_ITEMS, Sidebar, type NavSection } from './components/Sidebar';
+import { StocktakeView } from './components/StocktakeView';
 import { SuppliersView } from './components/SuppliersView';
 import { ToastBanner, type ToastMessage } from './components/Toast';
-import { WorkshopHubView } from './components/WorkshopHubView';
+import { TransfersView } from './components/TransfersView';
 import { ZonesView } from './components/ZonesView';
 import { useFitoutData } from './hooks/useFitoutData';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { OWNER_USER_ID, supabase } from './lib/supabase';
 import { calcOutstanding, type FitoutItem, type FitoutTask, type ItemStatus } from './types/fitout';
 
-type ActiveRoute = NavSection | 'workshop';
+type ActiveRoute = NavSection | 'more';
 
-const WORKSHOP_SUBSECTIONS: NavSection[] = ['zones', 'checklist', 'specialist', 'consumables', 'suppliers'];
+const MORE_SUBSECTIONS: NavSection[] = [
+  'assets',
+  'shopping',
+  'reports',
+  'stocktake',
+  'zones',
+  'checklist',
+  'specialist',
+  'consumables',
+  'suppliers',
+  'settings',
+];
 
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -35,7 +52,14 @@ export function App() {
   const [editingItem, setEditingItem] = useState<FitoutItem | null>(null);
   const [purchaseModalOpen, setPurchaseModalOpen] = useState(false);
   const [purchaseItemId, setPurchaseItemId] = useState<string | null>(null);
+  const [scannerOpen, setScannerOpen] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const [selectedLocationId, setSelectedLocationId] = useState<string | null>(null);
+  const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
+  const [presetTransferSourceId, setPresetTransferSourceId] = useState<string | null>(null);
+  const [presetTransferAssetId, setPresetTransferAssetId] = useState<string | null>(null);
+  const [presetStocktakeLocId, setPresetStocktakeLocId] = useState<string | null>(null);
 
   const isOnline = useOnlineStatus();
 
@@ -127,11 +151,13 @@ export function App() {
   };
 
   const handleMobileTab = (tab: MobileTab) => {
+    setPresetTransferSourceId(null);
+    setPresetTransferAssetId(null);
     if (tab === 'home') setActiveNav('dashboard');
     else if (tab === 'inventory') setActiveNav('inventory');
-    else if (tab === 'shopping') setActiveNav('shopping');
-    else if (tab === 'workshop') setActiveNav('workshop');
-    else if (tab === 'settings') setActiveNav('settings');
+    else if (tab === 'locations') setActiveNav('locations');
+    else if (tab === 'transfers') setActiveNav('transfers');
+    else if (tab === 'more') setActiveNav('more');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -168,10 +194,10 @@ export function App() {
     (i) => i.status !== 'not_required' && calcOutstanding(i) > 0
   ).length;
 
-  const isWorkshopSubscreen = activeNav !== 'workshop' && WORKSHOP_SUBSECTIONS.includes(activeNav as NavSection);
+  const isMoreSubscreen = activeNav !== 'more' && MORE_SUBSECTIONS.includes(activeNav as NavSection);
   const currentNavLabel =
-    activeNav === 'workshop'
-      ? 'Workshop'
+    activeNav === 'more'
+      ? 'More'
       : activeNav === 'dashboard'
         ? 'Avorria Workshop'
         : NAV_ITEMS.find((n) => n.id === activeNav)?.label ?? 'Avorria Workshop';
@@ -179,8 +205,13 @@ export function App() {
   return (
     <div className="min-h-screen bg-[#161819] text-[#F4F4F0] flex overflow-x-hidden">
       <Sidebar
-        active={activeNav === 'workshop' ? 'zones' : activeNav}
-        onSelect={setActiveNav}
+        active={activeNav === 'more' ? 'dashboard' : activeNav}
+        onSelect={(s) => {
+          setPresetTransferSourceId(null);
+          setPresetTransferAssetId(null);
+          setActiveNav(s);
+        }}
+        onOpenScanner={() => setScannerOpen(true)}
         onSignOut={() => void supabase.auth.signOut()}
         mobileOpen={false}
         onCloseMobile={() => {}}
@@ -190,8 +221,9 @@ export function App() {
       <div className="flex-1 min-w-0 flex flex-col">
         <MobileHeader
           title={currentNavLabel}
-          showBack={isWorkshopSubscreen}
-          onBack={() => setActiveNav('workshop')}
+          showBack={isMoreSubscreen}
+          onBack={() => setActiveNav('more')}
+          onOpenScanner={() => setScannerOpen(true)}
           isOnline={isOnline}
         />
 
@@ -199,6 +231,12 @@ export function App() {
           <div className="bg-amber-500/15 border-b border-amber-500/40 px-4 py-2 text-xs text-amber-200 flex items-center justify-center gap-2">
             <WifiOff className="w-3.5 h-3.5 shrink-0" />
             <span>Offline mode — edits are disabled until connection returns.</span>
+          </div>
+        )}
+
+        {!data.assetModuleReady && (
+          <div className="bg-amber-500/10 border-b border-amber-500/35 px-4 py-2 text-xs text-amber-200">
+            Location &amp; Asset schema migrations (`0003` &amp; `0004`) have not yet been applied to Supabase. Run them in Supabase SQL Editor to enable Locations, Assets, Transfers &amp; Stocktaking.
           </div>
         )}
 
@@ -227,6 +265,7 @@ export function App() {
               {activeNav === 'dashboard' && (
                 <DashboardView
                   metrics={data.metrics}
+                  alerts={data.alerts}
                   items={data.items}
                   tasks={data.tasks}
                   zones={data.zones}
@@ -258,6 +297,148 @@ export function App() {
                 />
               )}
 
+              {activeNav === 'locations' && (
+                <LocationsView
+                  locations={data.locations}
+                  vehicles={data.vehicles}
+                  readinessItems={data.readinessItems}
+                  assets={data.assets}
+                  items={data.items}
+                  categories={data.categories}
+                  locationStock={data.locationStock}
+                  movements={data.movements}
+                  selectedLocationId={selectedLocationId}
+                  onSelectLocationId={setSelectedLocationId}
+                  onCreateLocation={(p, v) =>
+                    guardOnline(() => data.createLocation(p, v), 'Location saved').then(() => undefined)
+                  }
+                  onUpdateLocation={(id, p) =>
+                    guardOnline(() => data.updateLocation(id, p), 'Location updated').then(() => undefined)
+                  }
+                  onUpdateVehicle={(id, p) =>
+                    guardOnline(() => data.updateVehicle(id, p), 'Vehicle updated').then(() => undefined)
+                  }
+                  onCreateReadinessItem={(p) =>
+                    guardOnline(() => data.createReadinessItem(p), 'Readiness item added').then(() => undefined)
+                  }
+                  onDeleteReadinessItem={(id) =>
+                    guardOnline(() => data.deleteReadinessItem(id), 'Readiness item removed').then(() => undefined)
+                  }
+                  onStartTransferFrom={(locId) => {
+                    setPresetTransferSourceId(locId);
+                    setPresetTransferAssetId(null);
+                    setActiveNav('transfers');
+                  }}
+                  onStartStocktakeAt={(locId) => {
+                    setPresetStocktakeLocId(locId);
+                    setActiveNav('stocktake');
+                  }}
+                  onSelectAsset={(assetId) => {
+                    setSelectedAssetId(assetId);
+                    setActiveNav('assets');
+                  }}
+                />
+              )}
+
+              {activeNav === 'assets' && (
+                <AssetRegisterView
+                  assets={data.assets}
+                  locations={data.locations}
+                  categories={data.categories}
+                  suppliers={data.suppliers}
+                  maintenance={data.maintenance}
+                  documents={data.documents}
+                  movements={data.movements}
+                  selectedAssetId={selectedAssetId}
+                  onSelectAssetId={setSelectedAssetId}
+                  onCreateAsset={(p) =>
+                    guardOnline(() => data.createAsset(p), 'Asset registered').then(() => undefined)
+                  }
+                  onUpdateAsset={(id, p) =>
+                    guardOnline(() => data.updateAsset(id, p), 'Asset updated').then(() => undefined)
+                  }
+                  onDeleteAsset={(id) =>
+                    guardOnline(() => data.deleteAsset(id), 'Asset deleted').then(() => undefined)
+                  }
+                  onRecordMaintenance={(p) =>
+                    guardOnline(() => data.recordMaintenance(p), 'Maintenance logged').then(() => undefined)
+                  }
+                  onAddDocument={(p) =>
+                    guardOnline(() => data.addAssetDocument(p), 'Document attached').then(() => undefined)
+                  }
+                  onDeleteDocument={(id) =>
+                    guardOnline(() => data.deleteAssetDocument(id), 'Document removed').then(() => undefined)
+                  }
+                  onStartTransferAsset={(assetId) => {
+                    setPresetTransferAssetId(assetId);
+                    setPresetTransferSourceId(null);
+                    setActiveNav('transfers');
+                  }}
+                />
+              )}
+
+              {activeNav === 'transfers' && (
+                <TransfersView
+                  locations={data.locations}
+                  assets={data.assets}
+                  items={data.items}
+                  locationStock={data.locationStock}
+                  transfers={data.transfers}
+                  transferItems={data.transferItems}
+                  movements={data.movements}
+                  presetSourceLocationId={presetTransferSourceId}
+                  presetAssetId={presetTransferAssetId}
+                  onCreateTransfer={(p) =>
+                    guardOnline(
+                      () => data.createTransfer(p),
+                      p.executeNow ? 'Transfer completed' : 'Draft transfer saved'
+                    ).then(() => undefined)
+                  }
+                  onExecuteTransfer={(id, st, person) =>
+                    guardOnline(() => data.executeTransferAction(id, st, person), `Transfer ${st}`).then(() => undefined)
+                  }
+                />
+              )}
+
+              {activeNav === 'stocktake' && (
+                <StocktakeView
+                  locations={data.locations}
+                  items={data.items}
+                  locationStock={data.locationStock}
+                  adjustments={data.adjustments}
+                  stocktakes={data.stocktakes}
+                  stocktakeLines={data.stocktakeLines}
+                  presetLocationId={presetStocktakeLocId}
+                  onAdjustStock={(p) =>
+                    guardOnline(() => data.adjustLocationStock(p), 'Stock adjusted').then(() => undefined)
+                  }
+                  onStartStocktake={(locId, notes) =>
+                    guardOnline(() => data.startStocktake(locId, notes), 'Stocktake started').then((r) => r!)
+                  }
+                  onUpsertLine={(stId, itemId, exp, cnt, notes) =>
+                    guardOnline(() => data.upsertStocktakeLine(stId, itemId, exp, cnt, notes)).then(() => undefined)
+                  }
+                  onConfirmStocktake={(stId) =>
+                    guardOnline(() => data.confirmStocktake(stId), 'Stocktake confirmed & reconciled').then(() => undefined)
+                  }
+                />
+              )}
+
+              {activeNav === 'reports' && (
+                <ReportsView
+                  locations={data.locations}
+                  vehicles={data.vehicles}
+                  assets={data.assets}
+                  items={data.items}
+                  categories={data.categories}
+                  suppliers={data.suppliers}
+                  locationStock={data.locationStock}
+                  movements={data.movements}
+                  transfers={data.transfers}
+                  purchases={data.purchases}
+                />
+              )}
+
               {activeNav === 'shopping' && (
                 <ShoppingListView
                   items={data.items}
@@ -272,19 +453,20 @@ export function App() {
                 />
               )}
 
-              {activeNav === 'workshop' && (
-                <WorkshopHubView
-                  zonesCount={data.zones.length}
+              {activeNav === 'more' && (
+                <MoreHubView
+                  assetsCount={data.assets.length}
+                  shoppingCount={outstandingShoppingCount}
                   zonesReadyCount={
                     data.zones.filter(
                       (z) => z.installation_status === 'installed' || z.installation_status === 'verified'
                     ).length
                   }
+                  zonesCount={data.zones.length}
                   tasksOpenCount={data.tasks.filter((t) => t.status !== 'completed').length}
-                  specialistCount={specialistItems.length}
-                  consumablesCount={consumableItems.length}
                   suppliersCount={data.suppliers.length}
                   onSelectSection={setActiveNav}
+                  onOpenScanner={() => setScannerOpen(true)}
                 />
               )}
 
@@ -380,10 +562,25 @@ export function App() {
       <BottomNav
         activeSection={activeNav}
         onSelectTab={handleMobileTab}
-        outstandingShoppingCount={outstandingShoppingCount}
+        openTransfersCount={data.metrics.openTransfersCount}
       />
 
       <ToastBanner toast={toast} />
+
+      <QrScannerModal
+        open={scannerOpen}
+        assets={data.assets}
+        locations={data.locations}
+        onClose={() => setScannerOpen(false)}
+        onSelectAsset={(assetId) => {
+          setSelectedAssetId(assetId);
+          setActiveNav('assets');
+        }}
+        onSelectLocation={(locId) => {
+          setSelectedLocationId(locId);
+          setActiveNav('locations');
+        }}
+      />
 
       <ItemDrawer
         open={drawerOpen}

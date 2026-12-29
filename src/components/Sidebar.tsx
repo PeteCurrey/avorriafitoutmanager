@@ -1,13 +1,18 @@
 import {
+  ArrowLeftRight,
+  BarChart3,
   CheckSquare,
+  ClipboardList,
   Droplets,
   LayoutDashboard,
   LogOut,
   MapPin,
   Package,
+  QrCode,
   Settings,
   ShoppingCart,
   Store,
+  Tag,
   Wrench,
   X,
 } from 'lucide-react';
@@ -15,22 +20,32 @@ import {
 export type NavSection =
   | 'dashboard'
   | 'inventory'
+  | 'assets'
+  | 'locations'
+  | 'transfers'
+  | 'stocktake'
   | 'shopping'
+  | 'reports'
   | 'zones'
+  | 'checklist'
   | 'specialist'
   | 'consumables'
-  | 'checklist'
   | 'suppliers'
   | 'settings';
 
 export const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: typeof LayoutDashboard }> = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'dashboard', label: 'Home', icon: LayoutDashboard },
   { id: 'inventory', label: 'Inventory', icon: Package },
+  { id: 'assets', label: 'Asset Register', icon: Tag },
+  { id: 'locations', label: 'Locations & Vans', icon: MapPin },
+  { id: 'transfers', label: 'Transfers', icon: ArrowLeftRight },
+  { id: 'stocktake', label: 'Stocktake', icon: ClipboardList },
   { id: 'shopping', label: 'Shopping List', icon: ShoppingCart },
-  { id: 'zones', label: 'Workshop Zones', icon: MapPin },
-  { id: 'specialist', label: 'Specialist Equipment', icon: Wrench },
-  { id: 'consumables', label: 'Consumables', icon: Droplets },
+  { id: 'reports', label: 'Reports', icon: BarChart3 },
+  { id: 'zones', label: 'Workshop Zones', icon: Wrench },
   { id: 'checklist', label: 'Fitout Checklist', icon: CheckSquare },
+  { id: 'specialist', label: 'Specialist Tools', icon: Wrench },
+  { id: 'consumables', label: 'Consumables', icon: Droplets },
   { id: 'suppliers', label: 'Suppliers', icon: Store },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
@@ -38,6 +53,7 @@ export const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: typeof Layo
 interface SidebarProps {
   active: NavSection;
   onSelect: (section: NavSection) => void;
+  onOpenScanner: () => void;
   onSignOut: () => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
@@ -47,6 +63,7 @@ interface SidebarProps {
 export function Sidebar({
   active,
   onSelect,
+  onOpenScanner,
   onSignOut,
   mobileOpen,
   onCloseMobile,
@@ -62,7 +79,7 @@ export function Sidebar({
               AVORRIA
             </div>
             <div className="text-[9px] tracking-[0.16em] text-[#89917A] uppercase mt-0.5">
-              FITOUT MANAGER
+              WORKSHOP OPS
             </div>
           </div>
         </div>
@@ -76,7 +93,18 @@ export function Sidebar({
         </button>
       </div>
 
-      <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
+      <div className="px-3 pt-3">
+        <button
+          type="button"
+          onClick={onOpenScanner}
+          className="w-full flex items-center justify-center gap-2 px-3 py-2 border border-[#89917A]/50 bg-[#202324] hover:border-[#89917A] text-xs font-medium text-[#F4F4F0] cursor-pointer"
+        >
+          <QrCode className="w-3.5 h-3.5 text-[#89917A]" />
+          <span>Scan QR / Lookup</span>
+        </button>
+      </div>
+
+      <nav className="flex-1 px-3 py-3 space-y-0.5 overflow-y-auto">
         {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
           const isActive = active === id;
           return (

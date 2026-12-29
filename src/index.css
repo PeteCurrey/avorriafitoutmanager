@@ -20,7 +20,6 @@
   }
 }
 
-/* Subtle custom scrollbars for dark engineering UI */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -34,4 +33,16 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #3a3e40;
+}
+
+@media print {
+  aside,
+  nav,
+  header {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
 }

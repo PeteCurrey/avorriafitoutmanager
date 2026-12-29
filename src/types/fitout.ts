@@ -21,6 +21,66 @@ export type PurchaseStatus =
   | 'received'
   | 'cancelled';
 
+export type LocationType =
+  | 'mobile_workshop'
+  | 'warehouse'
+  | 'main_workshop'
+  | 'storage_unit'
+  | 'office'
+  | 'supplier'
+  | 'other';
+
+export type LocationStatus = 'active' | 'inactive';
+
+export type VehicleStatus =
+  | 'operational'
+  | 'fitout_in_progress'
+  | 'maintenance'
+  | 'off_road'
+  | 'retired';
+
+export type AssetStatus =
+  | 'in_stock'
+  | 'available'
+  | 'assigned'
+  | 'in_transit'
+  | 'under_maintenance'
+  | 'awaiting_repair'
+  | 'lost'
+  | 'retired'
+  | 'disposed';
+
+export type AssetCondition =
+  | 'new'
+  | 'excellent'
+  | 'good'
+  | 'fair'
+  | 'poor'
+  | 'damaged';
+
+export type MaintenanceStatus = 'ok' | 'due_soon' | 'overdue' | 'in_repair';
+export type MaintenanceType = 'inspection' | 'calibration' | 'repair' | 'service';
+export type DocumentType =
+  | 'receipt'
+  | 'warranty'
+  | 'manual'
+  | 'service_record'
+  | 'inspection_cert'
+  | 'calibration_cert'
+  | 'other';
+
+export type TransferStatus = 'draft' | 'in_transit' | 'completed' | 'cancelled';
+
+export type StockAdjustmentReason =
+  | 'increase'
+  | 'decrease'
+  | 'correction'
+  | 'damaged'
+  | 'missing'
+  | 'received'
+  | 'write_off'
+  | 'stocktake';
+
 export interface FitoutCategory {
   id: string;
   code: string;
@@ -112,6 +172,193 @@ export interface FitoutTask {
   updated_at: string;
 }
 
+export interface FitoutLocation {
+  id: string;
+  name: string;
+  location_type: LocationType;
+  reference_code: string;
+  description: string | null;
+  address: string | null;
+  status: LocationStatus;
+  responsible_person: string | null;
+  notes: string | null;
+  parent_location_id: string | null;
+  qr_code: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FitoutVehicle {
+  id: string;
+  location_id: string;
+  vehicle_name: string;
+  vehicle_reference: string;
+  registration_number: string | null;
+  vehicle_type: string;
+  make_model: string | null;
+  vehicle_status: VehicleStatus;
+  assigned_engineer: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FitoutVehicleReadinessItem {
+  id: string;
+  vehicle_id: string;
+  title: string;
+  category_id: string | null;
+  required_qty: number;
+  is_essential: boolean;
+  notes: string | null;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FitoutAsset {
+  id: string;
+  asset_tag: string;
+  name: string;
+  item_id: string | null;
+  category_id: string | null;
+  manufacturer: string | null;
+  model: string | null;
+  serial_number: string | null;
+  purchase_date: string | null;
+  purchase_cost: number | null;
+  current_estimated_value: number | null;
+  supplier_id: string | null;
+  warranty_expiry: string | null;
+  current_location_id: string | null;
+  assigned_person: string | null;
+  status: AssetStatus;
+  condition: AssetCondition;
+  purchase_record_id: string | null;
+  qr_code: string | null;
+  image_url: string | null;
+  additional_images: string[];
+  notes: string | null;
+  inspection_frequency_days: number | null;
+  last_inspection_date: string | null;
+  next_inspection_date: string | null;
+  maintenance_status: MaintenanceStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FitoutAssetMaintenance {
+  id: string;
+  asset_id: string;
+  maintenance_type: MaintenanceType;
+  performed_date: string;
+  next_due_date: string | null;
+  performed_by: string | null;
+  cost: number | null;
+  status: 'completed' | 'scheduled' | 'in_progress';
+  notes: string | null;
+  created_at: string;
+}
+
+export interface FitoutAssetDocument {
+  id: string;
+  asset_id: string;
+  title: string;
+  doc_type: DocumentType;
+  file_url: string;
+  storage_path: string | null;
+  mime_type: string | null;
+  file_size_bytes: number | null;
+  uploaded_by: string | null;
+  created_at: string;
+}
+
+export interface FitoutLocationStock {
+  id: string;
+  item_id: string;
+  location_id: string;
+  quantity_on_hand: number;
+  quantity_reserved: number;
+  min_stock_level: number;
+  reorder_qty: number;
+  updated_at: string;
+}
+
+export interface FitoutTransfer {
+  id: string;
+  transfer_ref: string;
+  source_location_id: string;
+  destination_location_id: string;
+  status: TransferStatus;
+  carried_out_by: string | null;
+  notes: string | null;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FitoutTransferItem {
+  id: string;
+  transfer_id: string;
+  asset_id: string | null;
+  item_id: string | null;
+  quantity: number;
+  notes: string | null;
+  created_at: string;
+}
+
+export interface FitoutMovementHistory {
+  id: string;
+  transfer_id: string | null;
+  transfer_ref: string | null;
+  asset_id: string | null;
+  item_id: string | null;
+  source_location_id: string | null;
+  destination_location_id: string | null;
+  quantity: number;
+  responsible_person: string | null;
+  previous_status: string | null;
+  new_status: string | null;
+  movement_type: 'transfer' | 'assignment' | 'stock_adjustment' | 'stocktake';
+  notes: string | null;
+  occurred_at: string;
+}
+
+export interface FitoutStockAdjustment {
+  id: string;
+  item_id: string;
+  location_id: string;
+  previous_qty: number;
+  adjustment_qty: number;
+  new_qty: number;
+  reason: StockAdjustmentReason;
+  notes: string | null;
+  adjusted_by: string | null;
+  created_at: string;
+}
+
+export interface FitoutStocktake {
+  id: string;
+  location_id: string;
+  status: 'in_progress' | 'completed' | 'cancelled';
+  started_by: string | null;
+  confirmed_by: string | null;
+  notes: string | null;
+  started_at: string;
+  completed_at: string | null;
+}
+
+export interface FitoutStocktakeLine {
+  id: string;
+  stocktake_id: string;
+  item_id: string;
+  expected_qty: number;
+  counted_qty: number;
+  discrepancy: number;
+  applied: boolean;
+  notes: string | null;
+}
+
 export const STATUS_LABELS: Record<ItemStatus, string> = {
   not_acquired: 'Not acquired',
   partially_acquired: 'Partially acquired',
@@ -138,6 +385,52 @@ export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
   in_progress: 'In progress',
   completed: 'Completed',
   blocked: 'Blocked',
+};
+
+export const LOCATION_TYPE_LABELS: Record<LocationType, string> = {
+  mobile_workshop: 'Mobile Workshop / Van',
+  warehouse: 'Warehouse',
+  main_workshop: 'Main Workshop',
+  storage_unit: 'Storage Unit',
+  office: 'Office',
+  supplier: 'Supplier',
+  other: 'Other',
+};
+
+export const VEHICLE_STATUS_LABELS: Record<VehicleStatus, string> = {
+  operational: 'Operational',
+  fitout_in_progress: 'Fitout in Progress',
+  maintenance: 'Maintenance',
+  off_road: 'Off Road',
+  retired: 'Retired',
+};
+
+export const ASSET_STATUS_LABELS: Record<AssetStatus, string> = {
+  in_stock: 'In Stock',
+  available: 'Available',
+  assigned: 'Assigned',
+  in_transit: 'In Transit',
+  under_maintenance: 'Under Maintenance',
+  awaiting_repair: 'Awaiting Repair',
+  lost: 'Lost',
+  retired: 'Retired',
+  disposed: 'Disposed',
+};
+
+export const ASSET_CONDITION_LABELS: Record<AssetCondition, string> = {
+  new: 'New',
+  excellent: 'Excellent',
+  good: 'Good',
+  fair: 'Fair',
+  poor: 'Poor',
+  damaged: 'Damaged',
+};
+
+export const TRANSFER_STATUS_LABELS: Record<TransferStatus, string> = {
+  draft: 'Draft',
+  in_transit: 'In Transit',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
 };
 
 export function calcOutstanding(item: Pick<FitoutItem, 'required_qty' | 'owned_qty' | 'ordered_qty' | 'status'>): number {

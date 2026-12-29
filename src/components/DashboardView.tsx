@@ -1,5 +1,5 @@
-import { ArrowRight, CheckCircle2, Plus, ShoppingBag, ShoppingCart } from 'lucide-react';
-import type { DashboardMetrics } from '../hooks/useFitoutData';
+import { AlertTriangle, ArrowRight, CheckCircle2, Plus, ShoppingBag, ShoppingCart } from 'lucide-react';
+import type { DashboardMetrics, OperationalAlert } from '../hooks/useFitoutData';
 import {
   calcOutstanding,
   formatGBP,
@@ -12,6 +12,7 @@ import type { NavSection } from './Sidebar';
 
 interface DashboardViewProps {
   metrics: DashboardMetrics;
+  alerts: OperationalAlert[];
   items: FitoutItem[];
   tasks: FitoutTask[];
   zones: FitoutZone[];
@@ -24,6 +25,7 @@ interface DashboardViewProps {
 
 export function DashboardView({
   metrics,
+  alerts,
   items,
   tasks,
   zones,
@@ -124,15 +126,42 @@ export function DashboardView({
         </div>
       </div>
 
+      {/* Operational Alerts */}
+      {alerts.length > 0 && (
+        <div className="space-y-2">
+          {alerts.map((al) => (
+            <button
+              key={al.id}
+              type="button"
+              onClick={() => onNavigate(al.target)}
+              className={`w-full flex items-center justify-between gap-3 border px-3.5 py-2.5 text-left text-xs cursor-pointer ${
+                al.severity === 'critical'
+                  ? 'border-rose-500/45 bg-rose-500/10 text-rose-200'
+                  : 'border-amber-500/40 bg-amber-500/10 text-amber-200'
+              }`}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <div className="min-w-0">
+                  <span className="font-semibold">{al.title}</span>
+                  <span className="opacity-75 ml-2 truncate">{al.detail}</span>
+                </div>
+              </div>
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Operational Metrics Grid (2-col mobile, 4-col desktop) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
         <MetricCard label="Total Inventory" value={metrics.totalRecords} sub={`${metrics.totalRequiredQty} units req.`} />
+        <MetricCard label="Tracked Assets" value={metrics.totalAssets} sub={formatGBP(metrics.totalAssetValue)} accent />
+        <MetricCard label="Locations / Vans" value={metrics.activeLocationsCount} sub={`${metrics.vehiclesCount} vehicles`} />
+        <MetricCard label="Open Transfers" value={metrics.openTransfersCount} sub="In transit / draft" />
         <MetricCard label="Items Owned" value={metrics.itemsOwned} sub={`${metrics.itemsPartiallyOwned} partial`} />
-        <MetricCard label="Still Required" value={itemsStillRequired} sub={`${metrics.itemsOrdered} on order`} />
-        <MetricCard label="Essential Missing" value={metrics.essentialOutstandingCount} sub="Priority items" accent />
-        <MetricCard label="Outstanding Value" value={formatGBP(metrics.estimatedOutstandingCost)} sub="Est. to purchase" accent />
-        <MetricCard label="Actual Spend" value={formatGBP(metrics.actualExpenditure)} sub={`of ${formatGBP(metrics.estimatedTotalBudget)} est.`} />
-        <MetricCard label="On Order" value={metrics.itemsOrdered} sub="Awaiting delivery" />
+        <MetricCard label="Essential Missing" value={metrics.essentialOutstandingCount} sub={`${itemsStillRequired} still required`} accent />
+        <MetricCard label="Outstanding Value" value={formatGBP(metrics.estimatedOutstandingCost)} sub="Est. to purchase" />
         <MetricCard label="Open Fitout Tasks" value={openTasksCount} sub={`${metrics.tasksCompleted} completed`} />
       </div>
 
