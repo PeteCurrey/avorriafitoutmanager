@@ -56,7 +56,6 @@ export function StocktakeView({
     stocktakes.find((s) => s.status === 'in_progress')?.id ?? null
   );
 
-  // Stock adjustment modal
   const [adjOpen, setAdjOpen] = useState(false);
   const [adjItemId, setAdjItemId] = useState(items[0]?.id ?? '');
   const [adjNewQty, setAdjNewQty] = useState(0);
@@ -64,7 +63,6 @@ export function StocktakeView({
   const [adjReason, setAdjReason] = useState<StockAdjustmentReason>('increase');
   const [adjNotes, setAdjNotes] = useState('');
 
-  // Add item to active stocktake
   const [addLineItemId, setAddLineItemId] = useState('');
   const [addLineCount, setAddLineCount] = useState(0);
 
@@ -98,12 +96,10 @@ export function StocktakeView({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#292C2D] pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
-          <h1 className="text-lg sm:text-xl font-semibold text-[#F4F4F0] tracking-tight">
-            Location Stock &amp; Stocktaking
-          </h1>
-          <p className="text-xs text-[#F4F4F0]/55 mt-0.5">
+          <h1 className="text-2xl av-heading">Location Stock &amp; Stocktaking</h1>
+          <p className="text-xs text-[#848682] mt-0.5">
             Track bulk quantities per location, record stock adjustments, and run physical counts.
           </p>
         </div>
@@ -112,9 +108,9 @@ export function StocktakeView({
           <button
             type="button"
             onClick={() => handleOpenAdjustment()}
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-3 border border-[#292C2D] bg-[#202324] text-xs uppercase tracking-wider text-[#F4F4F0] cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-4 av-btn-secondary text-xs cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5 text-[#89917A]" />
+            <Plus className="w-3.5 h-3.5" />
             Adjust Stock
           </button>
           <button
@@ -124,7 +120,7 @@ export function StocktakeView({
               const st = await onStartStocktake(selectedLocId);
               setActiveStocktakeId(st.id);
             }}
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-3 bg-[#89917A] text-[#161819] text-xs font-semibold uppercase tracking-wider cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-4 av-btn-primary text-xs cursor-pointer"
           >
             <ClipboardList className="w-3.5 h-3.5" />
             Start Stocktake
@@ -134,13 +130,13 @@ export function StocktakeView({
 
       {/* Location Selector */}
       <div className="max-w-sm">
-        <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/55 mb-1">
+        <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
           Location
         </label>
         <select
           value={selectedLocId}
           onChange={(e) => setSelectedLocId(e.target.value)}
-          className="w-full min-h-[42px] bg-[#202324] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+          className="w-full min-h-[42px] av-input px-3 text-sm"
         >
           {locations.map((l) => (
             <option key={l.id} value={l.id}>
@@ -152,13 +148,13 @@ export function StocktakeView({
 
       {/* Active Stocktake Session */}
       {activeStocktake && activeStocktake.status === 'in_progress' && (
-        <div className="border border-[#89917A] bg-[#202324] p-4 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[#292C2D] pb-3">
+        <div className="av-card p-5 space-y-4 border-[#89917A]/50">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[#161819]/[0.06] pb-3">
             <div>
-              <div className="text-[11px] uppercase tracking-wider text-[#89917A]">
+              <div className="text-[11px] uppercase tracking-wider text-[#4b523f] font-medium">
                 Active Stocktake &middot; {locMap.get(activeStocktake.location_id)?.name}
               </div>
-              <div className="text-xs text-[#F4F4F0]/65 mt-0.5">
+              <div className="text-xs text-[#5C5E5B] mt-0.5">
                 Enter physical counts below. Stock balances are only updated when you confirm.
               </div>
             </div>
@@ -168,24 +164,24 @@ export function StocktakeView({
                 await onConfirmStocktake(activeStocktake.id);
                 setActiveStocktakeId(null);
               }}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 bg-[#89917A] text-[#161819] text-xs font-semibold uppercase tracking-wider cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 av-btn-primary text-xs cursor-pointer"
             >
               <Check className="w-4 h-4" />
               Confirm Stocktake
             </button>
           </div>
 
-          <div className="divide-y divide-[#292C2D] border border-[#292C2D] bg-[#161819]">
+          <div className="divide-y divide-[#161819]/[0.06] av-card-muted">
             {activeLines.map((line) => {
               const it = itemMap.get(line.item_id);
               const diff = line.counted_qty - line.expected_qty;
               return (
-                <div key={line.id} className="p-3 flex items-center justify-between gap-3 text-xs">
+                <div key={line.id} className="p-3.5 flex items-center justify-between gap-3 text-xs">
                   <div className="min-w-0">
-                    <div className="font-medium text-[#F4F4F0] truncate">{it?.name ?? 'Item'}</div>
-                    <div className="text-[11px] text-[#F4F4F0]/55 tabular-nums">
+                    <div className="font-medium text-[#161819] truncate">{it?.name ?? 'Item'}</div>
+                    <div className="text-[11px] text-[#848682] tabular-nums">
                       Expected: {line.expected_qty} &middot; Discrepancy:{' '}
-                      <span className={diff === 0 ? 'text-[#89917A]' : 'text-amber-300 font-semibold'}>
+                      <span className={diff === 0 ? 'text-[#4b523f]' : 'text-amber-700 font-semibold'}>
                         {diff > 0 ? `+${diff}` : diff}
                       </span>
                     </div>
@@ -203,7 +199,7 @@ export function StocktakeView({
                         Math.max(0, Number(e.target.value))
                       )
                     }
-                    className="w-20 min-h-[40px] bg-[#202324] border border-[#292C2D] px-2 text-center text-sm tabular-nums text-[#F4F4F0]"
+                    className="w-20 min-h-[40px] av-input px-2 text-center text-sm tabular-nums"
                   />
                 </div>
               );
@@ -214,7 +210,7 @@ export function StocktakeView({
             <select
               value={addLineItemId}
               onChange={(e) => setAddLineItemId(e.target.value)}
-              className="flex-1 min-h-[40px] bg-[#161819] border border-[#292C2D] px-2.5 text-xs text-[#F4F4F0]"
+              className="flex-1 min-h-[40px] av-input px-2.5 text-xs"
             >
               <option value="">Add unrecorded item to count…</option>
               {items.map((it) => (
@@ -229,7 +225,7 @@ export function StocktakeView({
               min={0}
               value={addLineCount}
               onChange={(e) => setAddLineCount(Math.max(0, Number(e.target.value)))}
-              className="w-20 min-h-[40px] bg-[#161819] border border-[#292C2D] px-2 text-center text-xs tabular-nums"
+              className="w-20 min-h-[40px] av-input px-2 text-center text-xs tabular-nums"
             />
             <button
               type="button"
@@ -239,7 +235,7 @@ export function StocktakeView({
                 setAddLineItemId('');
                 setAddLineCount(0);
               }}
-              className="min-h-[40px] px-3 border border-[#89917A] text-xs text-[#89917A] uppercase cursor-pointer"
+              className="min-h-[40px] px-4 av-btn-secondary text-xs cursor-pointer"
             >
               Add Count
             </button>
@@ -248,37 +244,37 @@ export function StocktakeView({
       )}
 
       {/* Current Stock Balances */}
-      <div className="border border-[#292C2D] bg-[#202324]">
-        <div className="px-4 py-3 border-b border-[#292C2D] bg-[#161819] text-xs font-semibold uppercase tracking-wider">
+      <div className="av-card overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#161819]/[0.06] text-xs font-medium text-[#161819]">
           Stock Balances ({locStockRows.length})
         </div>
         {locStockRows.length === 0 ? (
-          <div className="p-6 text-center text-xs text-[#F4F4F0]/55">
+          <div className="p-6 text-center text-xs text-[#848682]">
             No stock recorded at this location yet. Use &ldquo;Adjust Stock&rdquo; to allocate initial quantities.
           </div>
         ) : (
-          <div className="divide-y divide-[#292C2D]">
+          <div className="divide-y divide-[#161819]/[0.06]">
             {locStockRows.map((s) => {
               const it = itemMap.get(s.item_id);
               const low = s.min_stock_level > 0 && s.quantity_on_hand < s.min_stock_level;
               return (
-                <div key={s.id} className="p-3.5 flex items-center justify-between gap-3 text-xs">
+                <div key={s.id} className="p-4 flex items-center justify-between gap-3 text-xs">
                   <div className="min-w-0">
-                    <div className="font-medium text-[#F4F4F0] truncate">{it?.name ?? 'Item'}</div>
-                    <div className="text-[11px] text-[#F4F4F0]/50">
+                    <div className="font-medium text-[#161819] truncate">{it?.name ?? 'Item'}</div>
+                    <div className="text-[11px] text-[#848682]">
                       {locMap.get(s.location_id)?.name}
                       {s.min_stock_level > 0 ? ` · Min: ${s.min_stock_level}` : ''}
-                      {low && <span className="text-amber-300 ml-2 font-semibold">LOW STOCK</span>}
+                      {low && <span className="text-amber-700 ml-2 font-semibold">LOW STOCK</span>}
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="text-base font-semibold tabular-nums text-[#89917A]">
+                    <span className="text-base font-medium tabular-nums text-[#4b523f]">
                       {s.quantity_on_hand}
                     </span>
                     <button
                       type="button"
                       onClick={() => handleOpenAdjustment(s.item_id)}
-                      className="min-h-[36px] px-2.5 border border-[#292C2D] bg-[#161819] text-xs text-[#F4F4F0] cursor-pointer"
+                      className="min-h-[36px] px-3 av-btn-secondary text-xs cursor-pointer"
                     >
                       Adjust
                     </button>
@@ -292,22 +288,22 @@ export function StocktakeView({
 
       {/* Recent Adjustments Log */}
       {adjustments.length > 0 && (
-        <div className="border border-[#292C2D] bg-[#202324]">
-          <div className="px-4 py-3 border-b border-[#292C2D] bg-[#161819] text-xs font-semibold uppercase tracking-wider">
+        <div className="av-card overflow-hidden">
+          <div className="px-4 py-3 border-b border-[#161819]/[0.06] text-xs font-medium text-[#161819]">
             Recent Stock Adjustments ({adjustments.length})
           </div>
-          <div className="divide-y divide-[#292C2D] max-h-64 overflow-y-auto">
+          <div className="divide-y divide-[#161819]/[0.06] max-h-64 overflow-y-auto">
             {adjustments.slice(0, 20).map((adj) => (
               <div key={adj.id} className="px-4 py-2.5 flex justify-between gap-2 text-xs">
                 <div>
-                  <span className="font-medium text-[#F4F4F0]">
+                  <span className="font-medium text-[#161819]">
                     {itemMap.get(adj.item_id)?.name ?? 'Item'}
                   </span>{' '}
-                  <span className="text-[#F4F4F0]/55">
+                  <span className="text-[#848682]">
                     ({adj.previous_qty} → {adj.new_qty}, {adj.reason})
                   </span>
                 </div>
-                <span className="text-[11px] text-[#F4F4F0]/45">
+                <span className="text-[11px] text-[#848682]">
                   {new Date(adj.created_at).toLocaleDateString('en-GB')}
                 </span>
               </div>
@@ -319,7 +315,7 @@ export function StocktakeView({
       {/* Stock Adjustment Modal */}
       {adjOpen && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
-          <div className="fixed inset-0 bg-black/75" onClick={() => setAdjOpen(false)} />
+          <div className="fixed inset-0 bg-black/35 backdrop-blur-[1px]" onClick={() => setAdjOpen(false)} />
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -334,23 +330,21 @@ export function StocktakeView({
               });
               setAdjOpen(false);
             }}
-            className="relative z-10 w-full sm:max-w-md bg-[#202324] border-t sm:border border-[#292C2D] rounded-t-lg sm:rounded-none p-5 space-y-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
+            className="relative z-10 w-full sm:max-w-md bg-[#F8F8F6] border border-[#DEDEDA] rounded-t-2xl sm:rounded-2xl p-5 space-y-4 shadow-xl pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
           >
-            <div className="flex items-center justify-between border-b border-[#292C2D] pb-3">
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-[#F4F4F0]">
-                Adjust Location Stock
-              </h2>
-              <button type="button" onClick={() => setAdjOpen(false)} className="p-1 text-[#F4F4F0]/60">
-                <X className="w-5 h-5" />
+            <div className="flex items-center justify-between border-b border-[#161819]/[0.06] pb-3">
+              <h2 className="text-sm font-medium text-[#161819]">Adjust Location Stock</h2>
+              <button type="button" onClick={() => setAdjOpen(false)} className="w-8 h-8 rounded-full bg-[#F0F0ED] flex items-center justify-center text-[#5C5E5B]">
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <div>
-              <label className="block text-[11px] uppercase text-[#F4F4F0]/60 mb-1">Inventory Item</label>
+              <label className="block text-[11px] uppercase text-[#848682] mb-1">Inventory Item</label>
               <select
                 value={adjItemId}
                 onChange={(e) => setAdjItemId(e.target.value)}
-                className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                className="w-full min-h-[42px] av-input px-3 text-sm"
               >
                 {items.map((i) => (
                   <option key={i.id} value={i.id}>
@@ -362,35 +356,35 @@ export function StocktakeView({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] uppercase text-[#F4F4F0]/60 mb-1">New Quantity</label>
+                <label className="block text-[11px] uppercase text-[#848682] mb-1">New Quantity</label>
                 <input
                   type="number"
                   inputMode="numeric"
                   min={0}
                   value={adjNewQty}
                   onChange={(e) => setAdjNewQty(Math.max(0, Number(e.target.value)))}
-                  className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm tabular-nums text-[#F4F4F0]"
+                  className="w-full min-h-[42px] av-input px-3 text-sm tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-[11px] uppercase text-[#F4F4F0]/60 mb-1">Min Stock Level</label>
+                <label className="block text-[11px] uppercase text-[#848682] mb-1">Min Stock Level</label>
                 <input
                   type="number"
                   inputMode="numeric"
                   min={0}
                   value={adjMinLevel}
                   onChange={(e) => setAdjMinLevel(Math.max(0, Number(e.target.value)))}
-                  className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm tabular-nums text-[#F4F4F0]"
+                  className="w-full min-h-[42px] av-input px-3 text-sm tabular-nums"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] uppercase text-[#F4F4F0]/60 mb-1">Reason</label>
+              <label className="block text-[11px] uppercase text-[#848682] mb-1">Reason</label>
               <select
                 value={adjReason}
                 onChange={(e) => setAdjReason(e.target.value as StockAdjustmentReason)}
-                className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                className="w-full min-h-[42px] av-input px-3 text-sm"
               >
                 <option value="increase">Increase</option>
                 <option value="decrease">Decrease</option>
@@ -407,12 +401,12 @@ export function StocktakeView({
               value={adjNotes}
               onChange={(e) => setAdjNotes(e.target.value)}
               placeholder="Adjustment notes…"
-              className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+              className="w-full min-h-[42px] av-input px-3 text-sm"
             />
 
             <button
               type="submit"
-              className="w-full min-h-[44px] bg-[#89917A] text-[#161819] text-xs font-semibold uppercase tracking-wider cursor-pointer"
+              className="w-full min-h-[44px] av-btn-primary text-xs cursor-pointer"
             >
               Save Stock Adjustment
             </button>

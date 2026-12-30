@@ -20,72 +20,72 @@ import {
 } from '../types/fitout';
 
 const statusStyles: Record<ItemStatus, string> = {
-  owned: 'border-[#89917A]/50 bg-[#89917A]/15 text-[#c7d0b8]',
-  partially_acquired: 'border-amber-500/40 bg-amber-500/10 text-amber-200',
-  ordered: 'border-sky-400/40 bg-sky-400/10 text-sky-200',
-  not_acquired: 'border-[#3a3e40] bg-[#202324] text-[#F4F4F0]/75',
-  not_required: 'border-[#292C2D] bg-[#161819] text-[#F4F4F0]/40',
+  owned: 'border-[#89917A]/35 bg-[#89917A]/15 text-[#4b523f]',
+  partially_acquired: 'border-amber-500/30 bg-amber-500/10 text-amber-800',
+  ordered: 'border-sky-600/25 bg-sky-500/10 text-sky-800',
+  not_acquired: 'border-[#161819]/10 bg-[#F0F0ED] text-[#5C5E5B]',
+  not_required: 'border-[#161819]/8 bg-[#F0F0ED]/60 text-[#848682]',
 };
 
 const priorityStyles: Record<ItemPriority, string> = {
-  essential: 'border-[#F4F4F0]/35 bg-[#F4F4F0]/10 text-[#F4F4F0]',
-  important: 'border-[#89917A]/40 bg-[#89917A]/10 text-[#c7d0b8]',
-  advanced: 'border-[#3a3e40] bg-[#202324] text-[#F4F4F0]/65',
+  essential: 'border-[#161819]/20 bg-[#161819] text-white',
+  important: 'border-[#89917A]/35 bg-[#89917A]/15 text-[#4b523f]',
+  advanced: 'border-[#161819]/10 bg-[#F0F0ED] text-[#5C5E5B]',
 };
 
 const zoneStyles: Record<ZoneInstallationStatus, string> = {
-  not_started: 'border-[#3a3e40] bg-[#202324] text-[#F4F4F0]/70',
-  in_progress: 'border-amber-500/40 bg-amber-500/10 text-amber-200',
-  installed: 'border-sky-400/40 bg-sky-400/10 text-sky-200',
-  verified: 'border-[#89917A]/50 bg-[#89917A]/15 text-[#c7d0b8]',
+  not_started: 'border-[#161819]/10 bg-[#F0F0ED] text-[#5C5E5B]',
+  in_progress: 'border-amber-500/30 bg-amber-500/10 text-amber-800',
+  installed: 'border-sky-600/25 bg-sky-500/10 text-sky-800',
+  verified: 'border-[#89917A]/35 bg-[#89917A]/15 text-[#4b523f]',
 };
 
 const taskStyles: Record<TaskStatus, string> = {
-  pending: 'border-[#3a3e40] bg-[#202324] text-[#F4F4F0]/75',
-  in_progress: 'border-amber-500/40 bg-amber-500/10 text-amber-200',
-  completed: 'border-[#89917A]/50 bg-[#89917A]/15 text-[#c7d0b8]',
-  blocked: 'border-rose-500/40 bg-rose-500/10 text-rose-200',
+  pending: 'border-[#161819]/10 bg-[#F0F0ED] text-[#5C5E5B]',
+  in_progress: 'border-amber-500/30 bg-amber-500/10 text-amber-800',
+  completed: 'border-[#89917A]/35 bg-[#89917A]/15 text-[#4b523f]',
+  blocked: 'border-rose-500/30 bg-rose-500/10 text-rose-700',
 };
 
 const assetStatusStyles: Record<AssetStatus, string> = {
-  in_stock: 'border-[#89917A]/50 bg-[#89917A]/15 text-[#c7d0b8]',
-  available: 'border-[#89917A]/50 bg-[#89917A]/15 text-[#c7d0b8]',
-  assigned: 'border-sky-400/40 bg-sky-400/10 text-sky-200',
-  in_transit: 'border-amber-500/40 bg-amber-500/10 text-amber-200',
-  under_maintenance: 'border-amber-500/40 bg-amber-500/10 text-amber-200',
-  awaiting_repair: 'border-rose-500/40 bg-rose-500/10 text-rose-200',
-  lost: 'border-rose-500/60 bg-rose-500/20 text-rose-200',
-  retired: 'border-[#3a3e40] bg-[#161819] text-[#F4F4F0]/45',
-  disposed: 'border-[#3a3e40] bg-[#161819] text-[#F4F4F0]/40',
+  in_stock: 'border-[#89917A]/35 bg-[#89917A]/15 text-[#4b523f]',
+  available: 'border-[#89917A]/35 bg-[#89917A]/15 text-[#4b523f]',
+  assigned: 'border-sky-600/25 bg-sky-500/10 text-sky-800',
+  in_transit: 'border-amber-500/30 bg-amber-500/10 text-amber-800',
+  under_maintenance: 'border-amber-500/30 bg-amber-500/10 text-amber-800',
+  awaiting_repair: 'border-rose-500/30 bg-rose-500/10 text-rose-700',
+  lost: 'border-rose-500/40 bg-rose-500/15 text-rose-800',
+  retired: 'border-[#161819]/10 bg-[#F0F0ED] text-[#848682]',
+  disposed: 'border-[#161819]/10 bg-[#F0F0ED] text-[#848682]',
 };
 
 const conditionStyles: Record<AssetCondition, string> = {
-  new: 'border-[#89917A]/50 bg-[#89917A]/15 text-[#c7d0b8]',
-  excellent: 'border-[#89917A]/40 bg-[#89917A]/10 text-[#c7d0b8]',
-  good: 'border-[#3a3e40] bg-[#202324] text-[#F4F4F0]/80',
-  fair: 'border-amber-500/35 bg-amber-500/10 text-amber-200',
-  poor: 'border-rose-500/35 bg-rose-500/10 text-rose-200',
-  damaged: 'border-rose-500/50 bg-rose-500/20 text-rose-200',
+  new: 'border-[#89917A]/35 bg-[#89917A]/15 text-[#4b523f]',
+  excellent: 'border-[#89917A]/30 bg-[#89917A]/10 text-[#4b523f]',
+  good: 'border-[#161819]/10 bg-[#F0F0ED] text-[#161819]/80',
+  fair: 'border-amber-500/30 bg-amber-500/10 text-amber-800',
+  poor: 'border-rose-500/30 bg-rose-500/10 text-rose-700',
+  damaged: 'border-rose-500/40 bg-rose-500/15 text-rose-800',
 };
 
 const transferStyles: Record<TransferStatus, string> = {
-  draft: 'border-[#3a3e40] bg-[#202324] text-[#F4F4F0]/75',
-  in_transit: 'border-amber-500/40 bg-amber-500/10 text-amber-200',
-  completed: 'border-[#89917A]/50 bg-[#89917A]/15 text-[#c7d0b8]',
-  cancelled: 'border-rose-500/40 bg-rose-500/10 text-rose-200',
+  draft: 'border-[#161819]/10 bg-[#F0F0ED] text-[#5C5E5B]',
+  in_transit: 'border-amber-500/30 bg-amber-500/10 text-amber-800',
+  completed: 'border-[#89917A]/35 bg-[#89917A]/15 text-[#4b523f]',
+  cancelled: 'border-rose-500/30 bg-rose-500/10 text-rose-700',
 };
 
 const vehicleStyles: Record<VehicleStatus, string> = {
-  operational: 'border-[#89917A]/50 bg-[#89917A]/15 text-[#c7d0b8]',
-  fitout_in_progress: 'border-amber-500/40 bg-amber-500/10 text-amber-200',
-  maintenance: 'border-amber-500/40 bg-amber-500/10 text-amber-200',
-  off_road: 'border-rose-500/40 bg-rose-500/10 text-rose-200',
-  retired: 'border-[#3a3e40] bg-[#161819] text-[#F4F4F0]/45',
+  operational: 'border-[#89917A]/35 bg-[#89917A]/15 text-[#4b523f]',
+  fitout_in_progress: 'border-amber-500/30 bg-amber-500/10 text-amber-800',
+  maintenance: 'border-amber-500/30 bg-amber-500/10 text-amber-800',
+  off_road: 'border-rose-500/30 bg-rose-500/10 text-rose-700',
+  retired: 'border-[#161819]/10 bg-[#F0F0ED] text-[#848682]',
 };
 
 export function StatusBadge({ status }: { status: ItemStatus }) {
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 text-[11px] font-medium tracking-wide border rounded-sm ${statusStyles[status]}`}>
+    <span className={`inline-flex items-center px-2.5 py-0.5 text-[11px] font-normal tracking-wide border rounded-full ${statusStyles[status]}`}>
       {STATUS_LABELS[status]}
     </span>
   );
@@ -93,7 +93,7 @@ export function StatusBadge({ status }: { status: ItemStatus }) {
 
 export function PriorityBadge({ priority }: { priority: ItemPriority }) {
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 text-[11px] font-medium tracking-wide border rounded-sm ${priorityStyles[priority]}`}>
+    <span className={`inline-flex items-center px-2.5 py-0.5 text-[11px] font-normal tracking-wide border rounded-full ${priorityStyles[priority]}`}>
       {PRIORITY_LABELS[priority]}
     </span>
   );
@@ -101,7 +101,7 @@ export function PriorityBadge({ priority }: { priority: ItemPriority }) {
 
 export function ZoneStatusBadge({ status }: { status: ZoneInstallationStatus }) {
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 text-[11px] font-medium tracking-wide border rounded-sm ${zoneStyles[status]}`}>
+    <span className={`inline-flex items-center px-2.5 py-0.5 text-[11px] font-normal tracking-wide border rounded-full ${zoneStyles[status]}`}>
       {ZONE_STATUS_LABELS[status]}
     </span>
   );
@@ -109,7 +109,7 @@ export function ZoneStatusBadge({ status }: { status: ZoneInstallationStatus }) 
 
 export function TaskStatusBadge({ status }: { status: TaskStatus }) {
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 text-[11px] font-medium tracking-wide border rounded-sm ${taskStyles[status]}`}>
+    <span className={`inline-flex items-center px-2.5 py-0.5 text-[11px] font-normal tracking-wide border rounded-full ${taskStyles[status]}`}>
       {TASK_STATUS_LABELS[status]}
     </span>
   );
@@ -117,7 +117,7 @@ export function TaskStatusBadge({ status }: { status: TaskStatus }) {
 
 export function AssetStatusBadge({ status }: { status: AssetStatus }) {
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 text-[11px] font-medium tracking-wide border rounded-sm ${assetStatusStyles[status]}`}>
+    <span className={`inline-flex items-center px-2.5 py-0.5 text-[11px] font-normal tracking-wide border rounded-full ${assetStatusStyles[status]}`}>
       {ASSET_STATUS_LABELS[status]}
     </span>
   );
@@ -125,7 +125,7 @@ export function AssetStatusBadge({ status }: { status: AssetStatus }) {
 
 export function AssetConditionBadge({ condition }: { condition: AssetCondition }) {
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 text-[11px] font-medium tracking-wide border rounded-sm ${conditionStyles[condition]}`}>
+    <span className={`inline-flex items-center px-2.5 py-0.5 text-[11px] font-normal tracking-wide border rounded-full ${conditionStyles[condition]}`}>
       {ASSET_CONDITION_LABELS[condition]}
     </span>
   );
@@ -133,7 +133,7 @@ export function AssetConditionBadge({ condition }: { condition: AssetCondition }
 
 export function TransferStatusBadge({ status }: { status: TransferStatus }) {
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 text-[11px] font-medium tracking-wide border rounded-sm ${transferStyles[status]}`}>
+    <span className={`inline-flex items-center px-2.5 py-0.5 text-[11px] font-normal tracking-wide border rounded-full ${transferStyles[status]}`}>
       {TRANSFER_STATUS_LABELS[status]}
     </span>
   );
@@ -141,7 +141,7 @@ export function TransferStatusBadge({ status }: { status: TransferStatus }) {
 
 export function VehicleStatusBadge({ status }: { status: VehicleStatus }) {
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 text-[11px] font-medium tracking-wide border rounded-sm ${vehicleStyles[status]}`}>
+    <span className={`inline-flex items-center px-2.5 py-0.5 text-[11px] font-normal tracking-wide border rounded-full ${vehicleStyles[status]}`}>
       {VEHICLE_STATUS_LABELS[status]}
     </span>
   );
@@ -149,7 +149,7 @@ export function VehicleStatusBadge({ status }: { status: VehicleStatus }) {
 
 export function LocationTypeBadge({ type }: { type: LocationType }) {
   return (
-    <span className="inline-flex items-center px-2 py-0.5 text-[10px] uppercase tracking-wider border border-[#3a3e40] bg-[#161819] text-[#F4F4F0]/75 rounded-sm">
+    <span className="inline-flex items-center px-2.5 py-0.5 text-[10px] uppercase tracking-wider border border-[#161819]/10 bg-[#F0F0ED] text-[#5C5E5B] rounded-full">
       {LOCATION_TYPE_LABELS[type]}
     </span>
   );

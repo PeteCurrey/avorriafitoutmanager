@@ -39,14 +39,14 @@ type ReportId =
   | 'purchasing';
 
 const REPORT_TABS: Array<{ id: ReportId; label: string }> = [
-  { id: 'location_assets', label: 'A. Location Assets' },
-  { id: 'vehicle_inventory', label: 'B. Vehicle Inventory' },
-  { id: 'valuation', label: 'C. Asset Valuation' },
-  { id: 'movements', label: 'D. Movements' },
-  { id: 'missing_unaccounted', label: 'E. Missing / Lost' },
-  { id: 'maintenance_condition', label: 'F. Maintenance' },
-  { id: 'replenishment', label: 'G. Replenishment' },
-  { id: 'purchasing', label: 'H. Purchasing' },
+  { id: 'location_assets', label: 'Location Assets' },
+  { id: 'vehicle_inventory', label: 'Vehicle Inventory' },
+  { id: 'valuation', label: 'Asset Valuation' },
+  { id: 'movements', label: 'Movements' },
+  { id: 'missing_unaccounted', label: 'Missing / Lost' },
+  { id: 'maintenance_condition', label: 'Maintenance' },
+  { id: 'replenishment', label: 'Replenishment' },
+  { id: 'purchasing', label: 'Purchasing' },
 ];
 
 export function ReportsView({
@@ -262,28 +262,26 @@ export function ReportsView({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#292C2D] pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
-          <div className="text-[11px] uppercase tracking-[0.18em] text-[#89917A]">
-            AVORRIA PERFORMANCE ENGINEERING
+          <div className="text-[10px] uppercase tracking-[0.18em] text-[#848682]">
+            Avorria Performance Engineering
           </div>
-          <h1 className="text-lg sm:text-xl font-semibold text-[#F4F4F0] tracking-tight">
-            Operational Reports
-          </h1>
+          <h1 className="text-2xl av-heading">Operational Reports</h1>
         </div>
         <div className="flex gap-2 print:hidden">
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-3 border border-[#292C2D] bg-[#202324] text-xs uppercase tracking-wider text-[#F4F4F0] cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-4 av-btn-secondary text-xs cursor-pointer"
           >
-            <Download className="w-3.5 h-3.5 text-[#89917A]" />
+            <Download className="w-3.5 h-3.5" />
             Export CSV
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-3 bg-[#89917A] text-[#161819] text-xs font-semibold uppercase tracking-wider cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-4 av-btn-primary text-xs cursor-pointer"
           >
             <Printer className="w-3.5 h-3.5" />
             Print / PDF
@@ -291,17 +289,17 @@ export function ReportsView({
         </div>
       </div>
 
-      {/* Report Selector */}
+      {/* Report Selector Pills */}
       <div className="flex gap-1.5 overflow-x-auto pb-1 print:hidden">
         {REPORT_TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setActiveReport(t.id)}
-            className={`shrink-0 min-h-[38px] px-3 border text-xs whitespace-nowrap cursor-pointer ${
+            className={`shrink-0 min-h-[36px] px-3.5 rounded-full text-xs whitespace-nowrap cursor-pointer ${
               activeReport === t.id
-                ? 'border-[#89917A] bg-[#202324] text-[#F4F4F0] font-medium'
-                : 'border-[#292C2D] bg-[#161819] text-[#F4F4F0]/65'
+                ? 'bg-[#161819] text-white'
+                : 'bg-[#F8F8F6] border border-[#DEDEDA] text-[#5C5E5B]'
             }`}
           >
             {t.label}
@@ -309,12 +307,12 @@ export function ReportsView({
         ))}
       </div>
 
-      {/* Universal Report Filters */}
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2 print:hidden">
+      {/* Filters */}
+      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-2 print:hidden">
         <select
           value={locationId}
           onChange={(e) => setLocationId(e.target.value)}
-          className="min-h-[38px] bg-[#202324] border border-[#292C2D] px-2 text-xs text-[#F4F4F0]"
+          className="min-h-[38px] av-input px-2.5 text-xs"
         >
           <option value="">All Locations</option>
           {locations.map((l) => (
@@ -326,7 +324,7 @@ export function ReportsView({
         <select
           value={categoryId}
           onChange={(e) => setCategoryId(e.target.value)}
-          className="min-h-[38px] bg-[#202324] border border-[#292C2D] px-2 text-xs text-[#F4F4F0]"
+          className="min-h-[38px] av-input px-2.5 text-xs"
         >
           <option value="">All Categories</option>
           {categories.map((c) => (
@@ -338,7 +336,7 @@ export function ReportsView({
         <select
           value={manufacturerFilter}
           onChange={(e) => setManufacturerFilter(e.target.value)}
-          className="min-h-[38px] bg-[#202324] border border-[#292C2D] px-2 text-xs text-[#F4F4F0]"
+          className="min-h-[38px] av-input px-2.5 text-xs"
         >
           <option value="">All Brands</option>
           {manufacturers.map((m) => (
@@ -350,7 +348,7 @@ export function ReportsView({
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="min-h-[38px] bg-[#202324] border border-[#292C2D] px-2 text-xs text-[#F4F4F0]"
+          className="min-h-[38px] av-input px-2.5 text-xs"
         >
           <option value="">All Statuses</option>
           <option value="available">Available</option>
@@ -361,7 +359,7 @@ export function ReportsView({
         <select
           value={conditionFilter}
           onChange={(e) => setConditionFilter(e.target.value)}
-          className="min-h-[38px] bg-[#202324] border border-[#292C2D] px-2 text-xs text-[#F4F4F0]"
+          className="min-h-[38px] av-input px-2.5 text-xs"
         >
           <option value="">All Conditions</option>
           <option value="new">New</option>
@@ -374,33 +372,33 @@ export function ReportsView({
           value={dateFrom}
           onChange={(e) => setDateFrom(e.target.value)}
           title="From date"
-          className="min-h-[38px] bg-[#202324] border border-[#292C2D] px-2 text-xs text-[#F4F4F0]"
+          className="min-h-[38px] av-input px-2 text-xs"
         />
         <input
           type="date"
           value={dateTo}
           onChange={(e) => setDateTo(e.target.value)}
           title="To date"
-          className="min-h-[38px] bg-[#202324] border border-[#292C2D] px-2 text-xs text-[#F4F4F0]"
+          className="min-h-[38px] av-input px-2 text-xs"
         />
         <input
           type="text"
           value={personFilter}
           onChange={(e) => setPersonFilter(e.target.value)}
           placeholder="Assigned person…"
-          className="min-h-[38px] bg-[#202324] border border-[#292C2D] px-2 text-xs text-[#F4F4F0]"
+          className="min-h-[38px] av-input px-2.5 text-xs"
         />
       </div>
 
       {/* Report Body */}
-      <div className="border border-[#292C2D] bg-[#202324] p-4 space-y-4">
+      <div className="av-card p-5 space-y-4">
         {activeReport === 'location_assets' && (
           <>
-            <div className="flex justify-between items-center text-xs border-b border-[#292C2D] pb-2">
-              <span className="font-semibold uppercase tracking-wider">
+            <div className="flex justify-between items-center text-xs border-b border-[#161819]/[0.06] pb-3">
+              <span className="font-medium text-[#161819]">
                 Location Asset Report ({filteredAssets.length} assets)
               </span>
-              <span className="text-[#89917A] font-semibold tabular-nums">
+              <span className="text-[#4b523f] font-semibold tabular-nums">
                 Total Value:{' '}
                 {formatGBP(
                   filteredAssets.reduce(
@@ -410,19 +408,19 @@ export function ReportsView({
                 )}
               </span>
             </div>
-            <div className="divide-y divide-[#292C2D] text-xs">
+            <div className="divide-y divide-[#161819]/[0.06] text-xs">
               {filteredAssets.map((a) => (
                 <div key={a.id} className="py-2.5 flex justify-between gap-2">
                   <div>
-                    <div className="font-medium text-[#F4F4F0]">
-                      {a.name} <span className="text-[#89917A] font-mono">({a.asset_tag})</span>
+                    <div className="font-medium text-[#161819]">
+                      {a.name} <span className="text-[#848682] font-mono">({a.asset_tag})</span>
                     </div>
-                    <div className="text-[11px] text-[#F4F4F0]/55">
+                    <div className="text-[11px] text-[#848682]">
                       {locMap.get(a.current_location_id ?? '')?.name ?? 'Unassigned'} &middot;{' '}
                       {a.status} &middot; {a.condition}
                     </div>
                   </div>
-                  <div className="tabular-nums font-medium">
+                  <div className="tabular-nums font-medium text-[#161819]">
                     {formatGBP(a.current_estimated_value ?? a.purchase_cost)}
                   </div>
                 </div>
@@ -433,11 +431,11 @@ export function ReportsView({
 
         {activeReport === 'vehicle_inventory' && (
           <>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#292C2D] pb-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#161819]/[0.06] pb-3">
               <select
                 value={vehicleLocId}
                 onChange={(e) => setVehicleLocId(e.target.value)}
-                className="min-h-[38px] bg-[#161819] border border-[#292C2D] px-3 text-xs text-[#F4F4F0]"
+                className="min-h-[38px] av-input px-3 text-xs"
               >
                 {vehicles.map((v) => (
                   <option key={v.id} value={v.location_id}>
@@ -445,21 +443,21 @@ export function ReportsView({
                   </option>
                 ))}
               </select>
-              <div className="text-xs tabular-nums text-[#89917A] font-semibold">
+              <div className="text-xs tabular-nums text-[#4b523f] font-medium">
                 {vehicleAssets.length} assets &middot; {vehicleStock.length} stock lines
               </div>
             </div>
-            <div className="divide-y divide-[#292C2D] text-xs">
+            <div className="divide-y divide-[#161819]/[0.06] text-xs">
               {vehicleAssets.map((a) => (
-                <div key={a.id} className="py-2 flex justify-between">
-                  <span>{a.name} ({a.asset_tag})</span>
-                  <span className="tabular-nums">{formatGBP(a.current_estimated_value ?? a.purchase_cost)}</span>
+                <div key={a.id} className="py-2.5 flex justify-between">
+                  <span className="text-[#161819]">{a.name} ({a.asset_tag})</span>
+                  <span className="tabular-nums font-medium">{formatGBP(a.current_estimated_value ?? a.purchase_cost)}</span>
                 </div>
               ))}
               {vehicleStock.map((s) => (
-                <div key={s.id} className="py-2 flex justify-between text-[#F4F4F0]/80">
+                <div key={s.id} className="py-2.5 flex justify-between text-[#5C5E5B]">
                   <span>{itemMap.get(s.item_id)?.name} (Bulk Stock)</span>
-                  <span className="tabular-nums">Qty {s.quantity_on_hand}</span>
+                  <span className="tabular-nums font-medium">Qty {s.quantity_on_hand}</span>
                 </div>
               ))}
             </div>
@@ -469,15 +467,15 @@ export function ReportsView({
         {activeReport === 'valuation' && (
           <div className="space-y-4 text-xs">
             <div className="grid grid-cols-2 gap-3">
-              <div className="bg-[#161819] border border-[#292C2D] p-3">
-                <div className="text-[#F4F4F0]/55">Total Purchase Cost</div>
-                <div className="text-lg font-semibold tabular-nums mt-1">
+              <div className="av-card-muted p-4">
+                <div className="text-[#848682]">Total Purchase Cost</div>
+                <div className="text-2xl av-heading tabular-nums mt-1">
                   {formatGBP(filteredAssets.reduce((s, a) => s + (Number(a.purchase_cost) || 0), 0))}
                 </div>
               </div>
-              <div className="bg-[#161819] border border-[#292C2D] p-3">
-                <div className="text-[#F4F4F0]/55">Current Estimated Value</div>
-                <div className="text-lg font-semibold tabular-nums text-[#89917A] mt-1">
+              <div className="av-card-muted p-4">
+                <div className="text-[#848682]">Current Estimated Value</div>
+                <div className="text-2xl av-heading tabular-nums mt-1">
                   {formatGBP(
                     filteredAssets.reduce(
                       (s, a) => s + (Number(a.current_estimated_value ?? a.purchase_cost) || 0),
@@ -487,7 +485,7 @@ export function ReportsView({
                 </div>
               </div>
             </div>
-            <div className="divide-y divide-[#292C2D]">
+            <div className="divide-y divide-[#161819]/[0.06]">
               {locations
                 .filter((l) => !l.parent_location_id)
                 .map((loc) => {
@@ -496,9 +494,9 @@ export function ReportsView({
                     .filter((a) => a.current_location_id && scope.includes(a.current_location_id))
                     .reduce((s, a) => s + (Number(a.current_estimated_value ?? a.purchase_cost) || 0), 0);
                   return (
-                    <div key={loc.id} className="py-2 flex justify-between">
-                      <span>{loc.name}</span>
-                      <span className="tabular-nums font-medium">{formatGBP(val)}</span>
+                    <div key={loc.id} className="py-2.5 flex justify-between">
+                      <span className="text-[#161819]">{loc.name}</span>
+                      <span className="tabular-nums font-medium text-[#161819]">{formatGBP(val)}</span>
                     </div>
                   );
                 })}
@@ -507,15 +505,17 @@ export function ReportsView({
         )}
 
         {activeReport === 'movements' && (
-          <div className="divide-y divide-[#292C2D] text-xs">
+          <div className="divide-y divide-[#161819]/[0.06] text-xs">
             {filteredMovements.map((m) => (
-              <div key={m.id} className="py-2 flex justify-between gap-2">
+              <div key={m.id} className="py-2.5 flex justify-between gap-2">
                 <div>
-                  <span className="font-medium">{m.transfer_ref ?? m.movement_type}</span> &middot;{' '}
-                  {locMap.get(m.source_location_id ?? '')?.name ?? '—'} →{' '}
-                  {locMap.get(m.destination_location_id ?? '')?.name ?? '—'}
+                  <span className="font-medium text-[#161819]">{m.transfer_ref ?? m.movement_type}</span> &middot;{' '}
+                  <span className="text-[#5C5E5B]">
+                    {locMap.get(m.source_location_id ?? '')?.name ?? '—'} →{' '}
+                    {locMap.get(m.destination_location_id ?? '')?.name ?? '—'}
+                  </span>
                 </div>
-                <span className="tabular-nums text-[#F4F4F0]/55">
+                <span className="tabular-nums text-[#848682]">
                   {new Date(m.occurred_at).toLocaleDateString('en-GB')}
                 </span>
               </div>
@@ -525,38 +525,38 @@ export function ReportsView({
 
         {activeReport === 'missing_unaccounted' && (
           <div className="space-y-3 text-xs">
-            <div className="font-semibold uppercase text-[#89917A]">
+            <div className="font-medium text-[#161819]">
               Lost / Unassigned Assets ({missingAssets.length}) &middot; Open Transfers ({unresolvedTransfers.length})
             </div>
             {missingAssets.map((a) => (
-              <div key={a.id} className="py-2 border-b border-[#292C2D] flex justify-between">
+              <div key={a.id} className="py-2.5 border-b border-[#161819]/[0.06] flex justify-between">
                 <span>{a.name} ({a.asset_tag})</span>
-                <span className="text-rose-300 uppercase">{a.status}</span>
+                <span className="text-rose-700 uppercase font-medium">{a.status}</span>
               </div>
             ))}
             {unresolvedTransfers.map((t) => (
-              <div key={t.id} className="py-2 border-b border-[#292C2D] flex justify-between">
+              <div key={t.id} className="py-2.5 border-b border-[#161819]/[0.06] flex justify-between">
                 <span>Transfer {t.transfer_ref}</span>
-                <span className="text-amber-300 uppercase">{t.status}</span>
+                <span className="text-amber-700 uppercase font-medium">{t.status}</span>
               </div>
             ))}
           </div>
         )}
 
         {activeReport === 'maintenance_condition' && (
-          <div className="divide-y divide-[#292C2D] text-xs">
+          <div className="divide-y divide-[#161819]/[0.06] text-xs">
             {maintenanceAssets.length === 0 ? (
-              <div className="text-[#F4F4F0]/55">No assets currently require maintenance or inspection.</div>
+              <div className="text-[#848682]">No assets currently require maintenance or inspection.</div>
             ) : (
               maintenanceAssets.map((a) => (
-                <div key={a.id} className="py-2 flex justify-between">
+                <div key={a.id} className="py-2.5 flex justify-between">
                   <div>
-                    <div className="font-medium">{a.name} ({a.asset_tag})</div>
-                    <div className="text-[11px] text-[#F4F4F0]/55">
+                    <div className="font-medium text-[#161819]">{a.name} ({a.asset_tag})</div>
+                    <div className="text-[11px] text-[#848682]">
                       Next inspection: {a.next_inspection_date ?? 'Unscheduled'}
                     </div>
                   </div>
-                  <span className="text-amber-300 uppercase">{a.condition} / {a.status}</span>
+                  <span className="text-amber-700 uppercase font-medium">{a.condition} / {a.status}</span>
                 </div>
               ))
             )}
@@ -564,24 +564,24 @@ export function ReportsView({
         )}
 
         {activeReport === 'replenishment' && (
-          <div className="divide-y divide-[#292C2D] text-xs">
+          <div className="divide-y divide-[#161819]/[0.06] text-xs">
             {replenishmentRows.length === 0 ? (
-              <div className="text-[#F4F4F0]/55">All location stock balances are above minimum thresholds.</div>
+              <div className="text-[#848682]">All location stock balances are above minimum thresholds.</div>
             ) : (
               replenishmentRows.map((s) => {
                 const it = itemMap.get(s.item_id);
                 const suggested = Math.max(s.reorder_qty, s.min_stock_level - s.quantity_on_hand);
                 return (
-                  <div key={s.id} className="py-2 flex justify-between">
+                  <div key={s.id} className="py-2.5 flex justify-between">
                     <div>
-                      <div className="font-medium">{it?.name}</div>
-                      <div className="text-[11px] text-[#F4F4F0]/55">
+                      <div className="font-medium text-[#161819]">{it?.name}</div>
+                      <div className="text-[11px] text-[#848682]">
                         {locMap.get(s.location_id)?.name} &middot; On hand: {s.quantity_on_hand} / Min: {s.min_stock_level}
                       </div>
                     </div>
                     <div className="text-right tabular-nums">
                       <div>Reorder {suggested}</div>
-                      <div className="text-[#89917A]">
+                      <div className="text-[#4b523f] font-medium">
                         {formatGBP(suggested * (Number(it?.estimated_unit_price) || 0))}
                       </div>
                     </div>
@@ -593,16 +593,16 @@ export function ReportsView({
         )}
 
         {activeReport === 'purchasing' && (
-          <div className="divide-y divide-[#292C2D] text-xs">
+          <div className="divide-y divide-[#161819]/[0.06] text-xs">
             {filteredPurchases.map((p) => (
-              <div key={p.id} className="py-2 flex justify-between">
+              <div key={p.id} className="py-2.5 flex justify-between">
                 <div>
-                  <div className="font-medium">{itemMap.get(p.item_id)?.name}</div>
-                  <div className="text-[11px] text-[#F4F4F0]/55">
+                  <div className="font-medium text-[#161819]">{itemMap.get(p.item_id)?.name}</div>
+                  <div className="text-[11px] text-[#848682]">
                     {supMap.get(p.supplier_id ?? '')?.name ?? 'Unassigned'} &middot; {p.purchase_date}
                   </div>
                 </div>
-                <div className="tabular-nums font-medium">
+                <div className="tabular-nums font-medium text-[#161819]">
                   {formatGBP(p.quantity * Number(p.unit_price))}
                 </div>
               </div>

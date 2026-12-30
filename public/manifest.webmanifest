@@ -1,13 +1,13 @@
 {
   "name": "Avorria Workshop",
   "short_name": "Avorria",
-  "description": "Avorria Performance Engineering mobile workshop fitout and equipment inventory manager.",
+  "description": "Avorria Performance Engineering mobile workshop fitout and asset management.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "theme_color": "#202324",
-  "background_color": "#161819",
+  "theme_color": "#E8E8E5",
+  "background_color": "#E8E8E5",
   "icons": [
     {
       "src": "/avorria-mark.svg",

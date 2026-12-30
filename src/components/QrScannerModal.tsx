@@ -148,14 +148,12 @@ export function QrScannerModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
-      <div className="fixed inset-0 bg-black/80" onClick={onClose} />
-      <div className="relative z-10 w-full sm:max-w-md bg-[#202324] border-t sm:border border-[#292C2D] rounded-t-lg sm:rounded-none max-h-[90vh] flex flex-col pb-[env(safe-area-inset-bottom)]">
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#292C2D] bg-[#161819]">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-[#F4F4F0]">
-            QR Scan &amp; Quick Lookup
-          </h2>
-          <button type="button" onClick={onClose} className="p-1 text-[#F4F4F0]/60 cursor-pointer">
-            <X className="w-5 h-5" />
+      <div className="fixed inset-0 bg-black/35 backdrop-blur-[1px]" onClick={onClose} />
+      <div className="relative z-10 w-full sm:max-w-md bg-[#F8F8F6] border border-[#DEDEDA] rounded-t-2xl sm:rounded-2xl max-h-[90vh] flex flex-col shadow-xl pb-[env(safe-area-inset-bottom)]">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#161819]/[0.06]">
+          <h2 className="text-sm font-medium text-[#161819]">QR Scan &amp; Quick Lookup</h2>
+          <button type="button" onClick={onClose} className="w-8 h-8 rounded-full bg-[#F0F0ED] flex items-center justify-center text-[#5C5E5B] cursor-pointer">
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -164,20 +162,20 @@ export function QrScannerModal({
             <button
               type="button"
               onClick={() => void startCamera()}
-              className="w-full flex items-center justify-center gap-2 min-h-[46px] border border-[#89917A]/60 bg-[#161819] text-xs font-semibold uppercase tracking-wider text-[#89917A] cursor-pointer"
+              className="w-full flex items-center justify-center gap-2 min-h-[46px] av-btn-primary text-xs cursor-pointer"
             >
               <Camera className="w-4 h-4" />
               Open Camera Scanner
             </button>
           ) : (
             <div className="space-y-2">
-              <div className="relative bg-black border border-[#292C2D] aspect-video overflow-hidden">
+              <div className="relative bg-black rounded-xl overflow-hidden aspect-video">
                 <video ref={videoRef} playsInline muted className="w-full h-full object-cover" />
               </div>
               <button
                 type="button"
                 onClick={stopCamera}
-                className="w-full py-2 border border-[#292C2D] text-xs uppercase text-[#F4F4F0]/75 cursor-pointer"
+                className="w-full py-2 av-btn-secondary text-xs cursor-pointer"
               >
                 Stop Camera
               </button>
@@ -185,24 +183,24 @@ export function QrScannerModal({
           )}
 
           {cameraError && (
-            <div className="border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800">
               {cameraError}
             </div>
           )}
 
           <div className="relative">
-            <Search className="w-4 h-4 text-[#F4F4F0]/40 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#848682] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Enter Asset Tag, QR code, serial or location…"
-              className="w-full min-h-[44px] bg-[#161819] border border-[#292C2D] pl-9 pr-3 text-sm text-[#F4F4F0] focus:outline-none focus:border-[#89917A]"
+              className="w-full min-h-[44px] av-input pl-10 pr-3 text-sm"
             />
           </div>
 
           {(assetMatches.length > 0 || locationMatches.length > 0) && (
-            <div className="border border-[#292C2D] bg-[#161819] divide-y divide-[#292C2D] max-h-60 overflow-y-auto">
+            <div className="av-card-muted divide-y divide-[#161819]/[0.06] max-h-60 overflow-y-auto">
               {assetMatches.slice(0, 8).map((a) => (
                 <button
                   key={a.id}
@@ -211,12 +209,10 @@ export function QrScannerModal({
                     onSelectAsset(a.id);
                     onClose();
                   }}
-                  className="w-full px-3.5 py-2.5 text-left hover:bg-[#202324] cursor-pointer"
+                  className="w-full px-3.5 py-2.5 text-left hover:bg-white/70 cursor-pointer"
                 >
-                  <div className="text-xs font-medium text-[#F4F4F0]">{a.name}</div>
-                  <div className="text-[11px] text-[#89917A]">
-                    Asset &middot; {a.asset_tag}
-                  </div>
+                  <div className="text-xs font-medium text-[#161819]">{a.name}</div>
+                  <div className="text-[11px] text-[#4b523f]">Asset &middot; {a.asset_tag}</div>
                 </button>
               ))}
               {locationMatches.slice(0, 8).map((l) => (
@@ -227,12 +223,10 @@ export function QrScannerModal({
                     onSelectLocation(l.id);
                     onClose();
                   }}
-                  className="w-full px-3.5 py-2.5 text-left hover:bg-[#202324] cursor-pointer"
+                  className="w-full px-3.5 py-2.5 text-left hover:bg-white/70 cursor-pointer"
                 >
-                  <div className="text-xs font-medium text-[#F4F4F0]">{l.name}</div>
-                  <div className="text-[11px] text-[#89917A]">
-                    Location &middot; {l.reference_code}
-                  </div>
+                  <div className="text-xs font-medium text-[#161819]">{l.name}</div>
+                  <div className="text-[11px] text-[#4b523f]">Location &middot; {l.reference_code}</div>
                 </button>
               ))}
             </div>

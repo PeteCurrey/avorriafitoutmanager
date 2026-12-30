@@ -63,15 +63,15 @@ export function SuppliersView({
 
   return (
     <div className="space-y-5">
-      <div className="border-b border-[#292C2D] pb-4">
-        <h1 className="text-xl font-semibold text-[#F4F4F0] tracking-tight">Suppliers Directory</h1>
-        <p className="text-xs text-[#F4F4F0]/55 mt-1">
+      <div>
+        <h1 className="text-2xl av-heading">Suppliers Directory</h1>
+        <p className="text-xs text-[#848682] mt-0.5">
           Trade accounts, websites, and purchasing references (never store passwords).
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="border border-[#292C2D] bg-[#202324] p-4 space-y-3">
-        <div className="text-[11px] uppercase tracking-wider text-[#89917A]">
+      <form onSubmit={handleSubmit} className="av-card p-5 space-y-3">
+        <div className="text-xs font-medium text-[#161819]">
           {editingId ? 'Edit Supplier' : 'Add Supplier'}
         </div>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
@@ -81,28 +81,28 @@ export function SuppliersView({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Supplier name *"
-            className="bg-[#161819] border border-[#292C2D] px-3 py-1.5 text-xs text-[#F4F4F0]"
+            className="min-h-[42px] av-input px-3 text-xs"
           />
           <input
             type="url"
             value={website}
             onChange={(e) => setWebsite(e.target.value)}
             placeholder="Website (https://...)"
-            className="bg-[#161819] border border-[#292C2D] px-3 py-1.5 text-xs text-[#F4F4F0]"
+            className="min-h-[42px] av-input px-3 text-xs"
           />
           <input
             type="text"
             value={accountRef}
             onChange={(e) => setAccountRef(e.target.value)}
             placeholder="Account reference (no passwords)"
-            className="bg-[#161819] border border-[#292C2D] px-3 py-1.5 text-xs text-[#F4F4F0]"
+            className="min-h-[42px] av-input px-3 text-xs"
           />
           <input
             type="text"
             value={contactInfo}
             onChange={(e) => setContactInfo(e.target.value)}
             placeholder="Contact email / phone"
-            className="bg-[#161819] border border-[#292C2D] px-3 py-1.5 text-xs text-[#F4F4F0]"
+            className="min-h-[42px] av-input px-3 text-xs"
           />
         </div>
         <div className="flex flex-col sm:flex-row gap-3">
@@ -111,21 +111,21 @@ export function SuppliersView({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Purchasing notes, trade terms, carriage thresholds…"
-            className="flex-1 bg-[#161819] border border-[#292C2D] px-3 py-1.5 text-xs text-[#F4F4F0]"
+            className="flex-1 min-h-[42px] av-input px-3 text-xs"
           />
           <div className="flex gap-2">
             {editingId && (
               <button
                 type="button"
                 onClick={resetForm}
-                className="px-3 py-1.5 border border-[#292C2D] text-xs uppercase text-[#F4F4F0]/75 cursor-pointer"
+                className="min-h-[42px] px-4 av-btn-secondary text-xs cursor-pointer"
               >
                 Cancel
               </button>
             )}
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-[#89917A] hover:bg-[#97a087] text-[#161819] text-xs font-semibold uppercase tracking-wider cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[42px] px-5 av-btn-primary text-xs cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               {editingId ? 'Save Supplier' : 'Add Supplier'}
@@ -135,24 +135,24 @@ export function SuppliersView({
       </form>
 
       {suppliers.length === 0 ? (
-        <div className="border border-[#292C2D] bg-[#202324] p-8 text-center text-xs text-[#F4F4F0]/55">
+        <div className="av-card p-8 text-center text-xs text-[#848682]">
           No suppliers added yet. Add trade suppliers above and assign them to inventory items.
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           {suppliers.map((s) => {
             const linkedItems = items.filter((i) => i.supplier_id === s.id);
             return (
-              <div key={s.id} className="border border-[#292C2D] bg-[#202324] p-4 space-y-2">
+              <div key={s.id} className="av-card p-5 space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h2 className="text-sm font-medium text-[#F4F4F0]">{s.name}</h2>
+                    <h2 className="text-sm font-medium text-[#161819]">{s.name}</h2>
                     {s.website && (
                       <a
                         href={s.website}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] text-[#89917A] hover:underline mt-0.5"
+                        className="inline-flex items-center gap-1 text-[11px] text-[#4b523f] hover:underline mt-0.5"
                       >
                         {s.website} <ExternalLink className="w-3 h-3" />
                       </a>
@@ -162,7 +162,7 @@ export function SuppliersView({
                     <button
                       type="button"
                       onClick={() => startEdit(s)}
-                      className="px-2 py-1 border border-[#292C2D] text-[11px] text-[#F4F4F0]/80 hover:border-[#89917A] cursor-pointer"
+                      className="px-3 py-1 av-btn-secondary text-[11px] cursor-pointer"
                     >
                       Edit
                     </button>
@@ -173,7 +173,7 @@ export function SuppliersView({
                           void onDeleteSupplier(s.id);
                           setConfirmDeleteId(null);
                         }}
-                        className="px-2 py-1 bg-rose-600 text-white text-[10px] uppercase cursor-pointer"
+                        className="px-2.5 py-1 rounded-full bg-rose-600 text-white text-[10px] cursor-pointer"
                       >
                         Confirm
                       </button>
@@ -181,7 +181,7 @@ export function SuppliersView({
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(s.id)}
-                        className="p-1 border border-[#292C2D] hover:border-rose-500/60 text-[#F4F4F0]/55 hover:text-rose-300 cursor-pointer"
+                        className="w-7 h-7 rounded-full border border-[#DEDEDA] bg-white flex items-center justify-center text-[#848682] hover:text-rose-600 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -189,13 +189,13 @@ export function SuppliersView({
                   </div>
                 </div>
 
-                <div className="text-xs text-[#F4F4F0]/65 space-y-1 pt-1">
+                <div className="text-xs text-[#5C5E5B] space-y-1 pt-1">
                   {s.account_reference && <div>Account Ref: {s.account_reference}</div>}
                   {s.contact_info && <div>Contact: {s.contact_info}</div>}
-                  {s.purchasing_notes && <div className="text-[#F4F4F0]/50">{s.purchasing_notes}</div>}
+                  {s.purchasing_notes && <div className="text-[#848682]">{s.purchasing_notes}</div>}
                 </div>
 
-                <div className="pt-2 border-t border-[#292C2D] text-[11px] text-[#89917A] tabular-nums">
+                <div className="pt-2.5 border-t border-[#161819]/[0.06] text-[11px] text-[#4b523f] font-medium tabular-nums">
                   {linkedItems.length} linked inventory {linkedItems.length === 1 ? 'item' : 'items'}
                 </div>
               </div>

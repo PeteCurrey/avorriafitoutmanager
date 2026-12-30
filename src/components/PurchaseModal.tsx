@@ -125,39 +125,37 @@ export function PurchaseModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
-      <div className="fixed inset-0 bg-black/75" onClick={onClose} />
+      <div className="fixed inset-0 bg-black/35 backdrop-blur-[1px]" onClick={onClose} />
       <form
         onSubmit={handleSubmit}
-        className="relative z-10 w-full sm:max-w-lg bg-[#202324] border-t sm:border border-[#292C2D] rounded-t-lg sm:rounded-none max-h-[90vh] flex flex-col pb-[env(safe-area-inset-bottom)]"
+        className="relative z-10 w-full sm:max-w-lg bg-[#F8F8F6] border border-[#DEDEDA] rounded-t-2xl sm:rounded-2xl max-h-[90vh] flex flex-col shadow-xl pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#292C2D] bg-[#161819] shrink-0">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-[#F4F4F0]">
-            Record Purchase
-          </h2>
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#161819]/[0.06] shrink-0">
+          <h2 className="text-sm font-medium text-[#161819]">Record Purchase</h2>
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 flex items-center justify-center text-[#F4F4F0]/60 hover:text-[#F4F4F0] cursor-pointer"
+            className="w-8 h-8 rounded-full bg-[#F0F0ED] flex items-center justify-center text-[#5C5E5B] cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="p-5 space-y-4 overflow-y-auto">
           {error && (
-            <div className="border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-800">
               {error}
             </div>
           )}
 
           <div>
-            <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+            <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
               Inventory Item *
             </label>
             <select
               value={itemId}
               onChange={(e) => handleItemChange(e.target.value)}
-              className="w-full min-h-[44px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+              className="w-full min-h-[44px] av-input px-3 text-sm"
             >
               {items.map((i) => (
                 <option key={i.id} value={i.id}>
@@ -169,7 +167,7 @@ export function PurchaseModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+              <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                 Status
               </label>
               <select
@@ -177,7 +175,7 @@ export function PurchaseModal({
                 onChange={(e) =>
                   setPurchaseStatus(e.target.value as 'ordered' | 'partially_received' | 'received')
                 }
-                className="w-full min-h-[44px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                className="w-full min-h-[44px] av-input px-3 text-sm"
               >
                 <option value="ordered">Ordered</option>
                 <option value="partially_received">Partially Received</option>
@@ -185,13 +183,13 @@ export function PurchaseModal({
               </select>
             </div>
             <div>
-              <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+              <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                 Supplier
               </label>
               <select
                 value={supplierId}
                 onChange={(e) => setSupplierId(e.target.value)}
-                className="w-full min-h-[44px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                className="w-full min-h-[44px] av-input px-3 text-sm"
               >
                 <option value="">Unassigned</option>
                 {suppliers.map((s) => (
@@ -205,7 +203,7 @@ export function PurchaseModal({
 
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+              <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                 Qty
               </label>
               <input
@@ -214,13 +212,13 @@ export function PurchaseModal({
                 min={1}
                 value={quantity}
                 onChange={(e) => setQuantity(Math.max(1, Number(e.target.value)))}
-                className="w-full min-h-[44px] bg-[#161819] border border-[#292C2D] px-3 text-sm tabular-nums text-[#F4F4F0]"
+                className="w-full min-h-[44px] av-input px-3 text-sm tabular-nums"
               />
             </div>
 
             {purchaseStatus === 'partially_received' ? (
               <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+                <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                   Received
                 </label>
                 <input
@@ -230,22 +228,22 @@ export function PurchaseModal({
                   max={quantity}
                   value={receivedQty}
                   onChange={(e) => setReceivedQty(Math.min(quantity, Math.max(0, Number(e.target.value))))}
-                  className="w-full min-h-[44px] bg-[#161819] border border-[#292C2D] px-3 text-sm tabular-nums text-[#F4F4F0]"
+                  className="w-full min-h-[44px] av-input px-3 text-sm tabular-nums"
                 />
               </div>
             ) : (
               <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+                <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                   Total
                 </label>
-                <div className="w-full min-h-[44px] bg-[#161819]/60 border border-[#292C2D] px-3 flex items-center text-sm tabular-nums text-[#89917A]">
+                <div className="w-full min-h-[44px] av-card-muted px-3 flex items-center text-sm tabular-nums text-[#4b523f] font-medium">
                   {formatGBP(lineTotal)}
                 </div>
               </div>
             )}
 
             <div>
-              <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+              <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                 Unit (£)
               </label>
               <input
@@ -255,14 +253,14 @@ export function PurchaseModal({
                 min="0"
                 value={unitPrice}
                 onChange={(e) => setUnitPrice(e.target.value)}
-                className="w-full min-h-[44px] bg-[#161819] border border-[#292C2D] px-3 text-sm tabular-nums text-[#F4F4F0]"
+                className="w-full min-h-[44px] av-input px-3 text-sm tabular-nums"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+              <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                 Order Ref
               </label>
               <input
@@ -270,47 +268,47 @@ export function PurchaseModal({
                 value={orderRef}
                 onChange={(e) => setOrderRef(e.target.value)}
                 placeholder="PO / Invoice #"
-                className="w-full min-h-[44px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                className="w-full min-h-[44px] av-input px-3 text-sm"
               />
             </div>
             <div>
-              <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+              <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                 Date
               </label>
               <input
                 type="date"
                 value={purchaseDate}
                 onChange={(e) => setPurchaseDate(e.target.value)}
-                className="w-full min-h-[44px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                className="w-full min-h-[44px] av-input px-3 text-sm"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+            <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
               Notes
             </label>
             <input
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full min-h-[44px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+              className="w-full min-h-[44px] av-input px-3 text-sm"
             />
           </div>
         </div>
 
-        <div className="flex gap-3 px-5 py-3.5 border-t border-[#292C2D] bg-[#161819] shrink-0">
+        <div className="flex gap-3 px-5 py-3.5 border-t border-[#161819]/[0.06] bg-[#F0F0ED] shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 sm:flex-none min-h-[44px] px-4 border border-[#292C2D] text-xs uppercase tracking-wider text-[#F4F4F0]/75 cursor-pointer"
+            className="flex-1 sm:flex-none min-h-[44px] px-5 av-btn-secondary text-xs cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving || !isOnline}
-            className="flex-1 sm:flex-none min-h-[44px] px-5 bg-[#89917A] hover:bg-[#97a087] disabled:opacity-50 text-[#161819] text-xs font-semibold uppercase tracking-wider cursor-pointer"
+            className="flex-1 sm:flex-none min-h-[44px] px-6 av-btn-primary text-xs cursor-pointer"
           >
             {saving ? 'Recording…' : 'Record Purchase'}
           </button>

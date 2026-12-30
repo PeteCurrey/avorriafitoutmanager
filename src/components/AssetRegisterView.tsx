@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -35,6 +35,7 @@ interface AssetRegisterViewProps {
   documents: FitoutAssetDocument[];
   movements: FitoutMovementHistory[];
   selectedAssetId: string | null;
+  openCreateSignal?: number;
   onSelectAssetId: (id: string | null) => void;
   onCreateAsset: (payload: Partial<FitoutAsset>) => Promise<void>;
   onUpdateAsset: (id: string, patch: Partial<FitoutAsset>) => Promise<void>;
@@ -54,6 +55,7 @@ export function AssetRegisterView({
   documents,
   movements,
   selectedAssetId,
+  openCreateSignal = 0,
   onSelectAssetId,
   onCreateAsset,
   onUpdateAsset,
@@ -91,7 +93,6 @@ export function AssetRegisterView({
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
 
-  // Maintenance & Document quick forms
   const [maintType, setMaintType] = useState<MaintenanceType>('inspection');
   const [maintDate, setMaintDate] = useState(new Date().toISOString().slice(0, 10));
   const [maintNextDate, setMaintNextDate] = useState('');
@@ -146,6 +147,13 @@ export function AssetRegisterView({
     setNotes('');
     setFormOpen(true);
   };
+
+  useEffect(() => {
+    if (openCreateSignal > 0) {
+      openCreate();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openCreateSignal]);
 
   const openEdit = (a: FitoutAsset) => {
     setEditingAsset(a);
@@ -238,7 +246,6 @@ export function AssetRegisterView({
 
   const activeAsset = selectedAssetId ? assets.find((a) => a.id === selectedAssetId) ?? null : null;
 
-  // Asset Detail Screen
   if (activeAsset) {
     const assetMaint = maintenance.filter((m) => m.asset_id === activeAsset.id);
     const assetDocs = documents.filter((d) => d.asset_id === activeAsset.id);
@@ -249,7 +256,7 @@ export function AssetRegisterView({
 
     return (
       <div className="space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#292C2D] pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-start gap-3">
             <button
               type="button"
@@ -257,20 +264,18 @@ export function AssetRegisterView({
                 onSelectAssetId(null);
                 setConfirmDelete(false);
               }}
-              className="w-10 h-10 flex items-center justify-center border border-[#292C2D] bg-[#202324] text-[#F4F4F0] shrink-0 cursor-pointer"
+              className="w-10 h-10 rounded-full bg-[#F8F8F6] border border-[#DEDEDA] flex items-center justify-center text-[#161819] shrink-0 cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-mono text-[#89917A]">{activeAsset.asset_tag}</span>
+                <span className="text-xs font-mono text-[#848682]">{activeAsset.asset_tag}</span>
                 <AssetStatusBadge status={activeAsset.status} />
                 <AssetConditionBadge condition={activeAsset.condition} />
               </div>
-              <h1 className="text-lg sm:text-xl font-semibold text-[#F4F4F0] mt-1">
-                {activeAsset.name}
-              </h1>
-              <p className="text-xs text-[#F4F4F0]/55 mt-0.5">
+              <h1 className="text-2xl av-heading mt-1">{activeAsset.name}</h1>
+              <p className="text-xs text-[#848682] mt-0.5">
                 {activeAsset.manufacturer ?? '—'} {activeAsset.model ?? ''}
                 {activeAsset.serial_number ? ` · S/N: ${activeAsset.serial_number}` : ''}
                 {activeAsset.qr_code ? ` · QR: ${activeAsset.qr_code}` : ''}
@@ -282,7 +287,7 @@ export function AssetRegisterView({
             <button
               type="button"
               onClick={() => onStartTransferAsset(activeAsset.id)}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-3 bg-[#89917A] text-[#161819] text-xs font-semibold uppercase tracking-wider cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-4 av-btn-primary text-xs cursor-pointer"
             >
               <ArrowLeftRight className="w-3.5 h-3.5" />
               Transfer Asset
@@ -290,7 +295,7 @@ export function AssetRegisterView({
             <button
               type="button"
               onClick={() => openEdit(activeAsset)}
-              className="min-h-[40px] px-3 border border-[#292C2D] bg-[#202324] text-xs uppercase tracking-wider text-[#F4F4F0] cursor-pointer"
+              className="min-h-[40px] px-4 av-btn-secondary text-xs cursor-pointer"
             >
               Edit
             </button>
@@ -301,7 +306,7 @@ export function AssetRegisterView({
                   await onDeleteAsset(activeAsset.id);
                   onSelectAssetId(null);
                 }}
-                className="min-h-[40px] px-3 bg-rose-600 text-white text-xs uppercase tracking-wider cursor-pointer"
+                className="min-h-[40px] px-4 rounded-full bg-rose-600 text-white text-xs cursor-pointer"
               >
                 Confirm Delete
               </button>
@@ -309,7 +314,7 @@ export function AssetRegisterView({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                className="min-h-[40px] px-3 border border-[#292C2D] text-xs text-rose-300 cursor-pointer"
+                className="min-h-[40px] px-4 rounded-full border border-rose-500/30 bg-rose-500/10 text-xs text-rose-700 cursor-pointer"
               >
                 Delete
               </button>
@@ -318,22 +323,22 @@ export function AssetRegisterView({
         </div>
 
         {/* Custody, Location & Valuation */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div className="border border-[#292C2D] bg-[#202324] p-4 space-y-2">
-            <div className="text-[11px] uppercase tracking-wider text-[#89917A]">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          <div className="av-card p-5 space-y-2.5">
+            <div className="text-[11px] uppercase tracking-wider text-[#848682]">
               Physical Location &amp; Custody
             </div>
-            <div className="text-sm font-medium text-[#F4F4F0]">
+            <div className="text-sm font-medium text-[#161819]">
               {currentLoc ? `${currentLoc.name} (${currentLoc.reference_code})` : 'Unassigned'}
             </div>
-            <div className="text-xs text-[#F4F4F0]/60">
+            <div className="text-xs text-[#5C5E5B]">
               Assigned Person: {activeAsset.assigned_person ?? 'Unassigned'}
             </div>
             <div className="pt-2 flex gap-2">
               <select
                 value={activeAsset.status}
                 onChange={(e) => void onUpdateAsset(activeAsset.id, { status: e.target.value as AssetStatus })}
-                className="flex-1 min-h-[38px] bg-[#161819] border border-[#292C2D] px-2 text-xs text-[#F4F4F0]"
+                className="flex-1 min-h-[38px] av-input px-2.5 text-xs"
               >
                 <option value="in_stock">In Stock</option>
                 <option value="available">Available</option>
@@ -349,7 +354,7 @@ export function AssetRegisterView({
                 onChange={(e) =>
                   void onUpdateAsset(activeAsset.id, { condition: e.target.value as AssetCondition })
                 }
-                className="flex-1 min-h-[38px] bg-[#161819] border border-[#292C2D] px-2 text-xs text-[#F4F4F0]"
+                className="flex-1 min-h-[38px] av-input px-2.5 text-xs"
               >
                 <option value="new">New</option>
                 <option value="excellent">Excellent</option>
@@ -361,47 +366,47 @@ export function AssetRegisterView({
             </div>
           </div>
 
-          <div className="border border-[#292C2D] bg-[#202324] p-4 space-y-1.5 text-xs">
-            <div className="text-[11px] uppercase tracking-wider text-[#89917A]">
+          <div className="av-card p-5 space-y-2 text-xs">
+            <div className="text-[11px] uppercase tracking-wider text-[#848682]">
               Valuation &amp; Purchase
             </div>
             <div className="flex justify-between">
-              <span className="text-[#F4F4F0]/55">Purchase Cost</span>
+              <span className="text-[#5C5E5B]">Purchase Cost</span>
               <span className="tabular-nums font-medium">{formatGBP(activeAsset.purchase_cost)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#F4F4F0]/55">Current Est. Value</span>
-              <span className="tabular-nums font-medium text-[#89917A]">
+              <span className="text-[#5C5E5B]">Current Est. Value</span>
+              <span className="tabular-nums font-medium text-[#4b523f]">
                 {formatGBP(activeAsset.current_estimated_value)}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#F4F4F0]/55">Purchased</span>
+              <span className="text-[#5C5E5B]">Purchased</span>
               <span>{activeAsset.purchase_date ?? '—'}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#F4F4F0]/55">Warranty Expiry</span>
+              <span className="text-[#5C5E5B]">Warranty Expiry</span>
               <span>{activeAsset.warranty_expiry ?? '—'}</span>
             </div>
           </div>
 
-          <div className="border border-[#292C2D] bg-[#202324] p-4 space-y-2.5">
-            <div className="text-[11px] uppercase tracking-wider text-[#89917A]">
+          <div className="av-card p-5 space-y-2.5">
+            <div className="text-[11px] uppercase tracking-wider text-[#848682]">
               Asset Photograph
             </div>
             {activeAsset.image_url ? (
               <img
                 src={activeAsset.image_url}
                 alt={activeAsset.name}
-                className="w-full h-32 object-cover border border-[#292C2D]"
+                className="w-full h-32 object-cover rounded-xl border border-[#DEDEDA]"
               />
             ) : (
-              <div className="h-24 bg-[#161819] border border-[#292C2D] flex items-center justify-center text-xs text-[#F4F4F0]/40">
+              <div className="h-24 av-card-muted flex items-center justify-center text-xs text-[#848682]">
                 No photograph
               </div>
             )}
-            <label className="inline-flex items-center justify-center gap-1.5 w-full min-h-[38px] border border-[#292C2D] bg-[#161819] text-xs text-[#F4F4F0]/80 cursor-pointer">
-              <Camera className="w-3.5 h-3.5 text-[#89917A]" />
+            <label className="inline-flex items-center justify-center gap-1.5 w-full min-h-[38px] av-btn-secondary text-xs cursor-pointer">
+              <Camera className="w-3.5 h-3.5 text-[#5C5E5B]" />
               <span>Take / Upload Photo</span>
               <input
                 type="file"
@@ -414,18 +419,18 @@ export function AssetRegisterView({
           </div>
         </div>
 
-        {/* Maintenance & Inspections + Documents */}
+        {/* Maintenance & Documents */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="border border-[#292C2D] bg-[#202324] p-4 space-y-3">
+          <div className="av-card p-5 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Wrench className="w-4 h-4 text-[#89917A]" />
-                <h2 className="text-xs font-semibold uppercase tracking-wider">
+                <h2 className="text-xs font-medium text-[#161819]">
                   Maintenance &amp; Inspections ({assetMaint.length})
                 </h2>
               </div>
               {activeAsset.next_inspection_date && (
-                <span className="text-[11px] text-[#89917A]">
+                <span className="text-[11px] text-[#4b523f]">
                   Next due: {activeAsset.next_inspection_date}
                 </span>
               )}
@@ -446,12 +451,12 @@ export function AssetRegisterView({
                 setMaintNotes('');
                 setMaintCost('');
               }}
-              className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-[#161819] border border-[#292C2D] p-3"
+              className="grid grid-cols-2 sm:grid-cols-4 gap-2 av-card-muted p-3"
             >
               <select
                 value={maintType}
                 onChange={(e) => setMaintType(e.target.value as MaintenanceType)}
-                className="min-h-[38px] bg-[#202324] border border-[#292C2D] px-2 text-xs text-[#F4F4F0]"
+                className="min-h-[38px] av-input px-2 text-xs"
               >
                 <option value="inspection">Inspection</option>
                 <option value="calibration">Calibration</option>
@@ -462,14 +467,14 @@ export function AssetRegisterView({
                 type="date"
                 value={maintDate}
                 onChange={(e) => setMaintDate(e.target.value)}
-                className="min-h-[38px] bg-[#202324] border border-[#292C2D] px-2 text-xs text-[#F4F4F0]"
+                className="min-h-[38px] av-input px-2 text-xs"
               />
               <input
                 type="date"
                 value={maintNextDate}
                 onChange={(e) => setMaintNextDate(e.target.value)}
                 title="Next due date"
-                className="min-h-[38px] bg-[#202324] border border-[#292C2D] px-2 text-xs text-[#F4F4F0]"
+                className="min-h-[38px] av-input px-2 text-xs"
               />
               <input
                 type="number"
@@ -478,33 +483,33 @@ export function AssetRegisterView({
                 value={maintCost}
                 onChange={(e) => setMaintCost(e.target.value)}
                 placeholder="Cost £"
-                className="min-h-[38px] bg-[#202324] border border-[#292C2D] px-2 text-xs text-[#F4F4F0]"
+                className="min-h-[38px] av-input px-2 text-xs"
               />
               <input
                 type="text"
                 value={maintNotes}
                 onChange={(e) => setMaintNotes(e.target.value)}
                 placeholder="Inspection / calibration notes…"
-                className="col-span-2 sm:col-span-3 min-h-[38px] bg-[#202324] border border-[#292C2D] px-2.5 text-xs text-[#F4F4F0]"
+                className="col-span-2 sm:col-span-3 min-h-[38px] av-input px-2.5 text-xs"
               />
               <button
                 type="submit"
-                className="col-span-2 sm:col-span-1 min-h-[38px] bg-[#89917A] text-[#161819] text-xs font-semibold uppercase cursor-pointer"
+                className="col-span-2 sm:col-span-1 min-h-[38px] av-btn-primary text-xs cursor-pointer"
               >
                 Log
               </button>
             </form>
 
-            <div className="divide-y divide-[#292C2D] max-h-56 overflow-y-auto">
+            <div className="divide-y divide-[#161819]/[0.06] max-h-56 overflow-y-auto">
               {assetMaint.map((m) => (
-                <div key={m.id} className="py-2 text-xs flex justify-between gap-2">
+                <div key={m.id} className="py-2.5 text-xs flex justify-between gap-2">
                   <div>
-                    <div className="font-medium capitalize text-[#F4F4F0]">
+                    <div className="font-medium capitalize text-[#161819]">
                       {m.maintenance_type} &middot; {m.performed_date}
                     </div>
-                    {m.notes && <div className="text-[11px] text-[#F4F4F0]/55">{m.notes}</div>}
+                    {m.notes && <div className="text-[11px] text-[#848682]">{m.notes}</div>}
                   </div>
-                  <div className="text-right tabular-nums text-[#89917A]">
+                  <div className="text-right tabular-nums text-[#4b523f]">
                     {m.cost !== null ? formatGBP(m.cost) : '—'}
                   </div>
                 </div>
@@ -512,10 +517,10 @@ export function AssetRegisterView({
             </div>
           </div>
 
-          <div className="border border-[#292C2D] bg-[#202324] p-4 space-y-3">
+          <div className="av-card p-5 space-y-3">
             <div className="flex items-center gap-2">
               <FileText className="w-4 h-4 text-[#89917A]" />
-              <h2 className="text-xs font-semibold uppercase tracking-wider">
+              <h2 className="text-xs font-medium text-[#161819]">
                 Asset Documentation ({assetDocs.length})
               </h2>
             </div>
@@ -533,19 +538,19 @@ export function AssetRegisterView({
                 setDocTitle('');
                 setDocUrl('');
               }}
-              className="grid grid-cols-1 sm:grid-cols-4 gap-2 bg-[#161819] border border-[#292C2D] p-3"
+              className="grid grid-cols-1 sm:grid-cols-4 gap-2 av-card-muted p-3"
             >
               <input
                 type="text"
                 value={docTitle}
                 onChange={(e) => setDocTitle(e.target.value)}
                 placeholder="Document title *"
-                className="sm:col-span-2 min-h-[38px] bg-[#202324] border border-[#292C2D] px-2.5 text-xs text-[#F4F4F0]"
+                className="sm:col-span-2 min-h-[38px] av-input px-2.5 text-xs"
               />
               <select
                 value={docType}
                 onChange={(e) => setDocType(e.target.value as DocumentType)}
-                className="min-h-[38px] bg-[#202324] border border-[#292C2D] px-2 text-xs text-[#F4F4F0]"
+                className="min-h-[38px] av-input px-2 text-xs"
               >
                 <option value="receipt">Receipt</option>
                 <option value="warranty">Warranty</option>
@@ -557,7 +562,7 @@ export function AssetRegisterView({
               </select>
               <button
                 type="submit"
-                className="min-h-[38px] bg-[#89917A] text-[#161819] text-xs font-semibold uppercase cursor-pointer"
+                className="min-h-[38px] av-btn-primary text-xs cursor-pointer"
               >
                 Attach
               </button>
@@ -566,25 +571,25 @@ export function AssetRegisterView({
                 value={docUrl}
                 onChange={(e) => setDocUrl(e.target.value)}
                 placeholder="Document / Receipt URL (https://...)"
-                className="sm:col-span-4 min-h-[38px] bg-[#202324] border border-[#292C2D] px-2.5 text-xs text-[#F4F4F0]"
+                className="sm:col-span-4 min-h-[38px] av-input px-2.5 text-xs"
               />
             </form>
 
-            <div className="divide-y divide-[#292C2D] max-h-56 overflow-y-auto">
+            <div className="divide-y divide-[#161819]/[0.06] max-h-56 overflow-y-auto">
               {assetDocs.map((d) => (
                 <div key={d.id} className="py-2 flex items-center justify-between gap-2 text-xs">
                   <a
                     href={d.file_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-[#89917A] hover:underline truncate"
+                    className="text-[#4b523f] hover:underline truncate"
                   >
                     {d.title} ({d.doc_type.replace('_', ' ')})
                   </a>
                   <button
                     type="button"
                     onClick={() => void onDeleteDocument(d.id)}
-                    className="p-1 text-[#F4F4F0]/45 hover:text-rose-300 cursor-pointer"
+                    className="p-1 text-[#848682] hover:text-rose-600 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -595,27 +600,27 @@ export function AssetRegisterView({
         </div>
 
         {/* Permanent Movement History */}
-        <div className="border border-[#292C2D] bg-[#202324]">
-          <div className="px-4 py-3 border-b border-[#292C2D] bg-[#161819] text-xs font-semibold uppercase tracking-wider">
+        <div className="av-card p-5">
+          <div className="text-xs font-medium text-[#161819] mb-3">
             Permanent Movement History ({assetMovements.length})
           </div>
-          <div className="divide-y divide-[#292C2D]">
+          <div className="divide-y divide-[#161819]/[0.06]">
             {assetMovements.length === 0 ? (
-              <div className="p-4 text-xs text-[#F4F4F0]/50">No movement history recorded.</div>
+              <div className="py-3 text-xs text-[#848682]">No movement history recorded.</div>
             ) : (
               assetMovements.map((m) => (
-                <div key={m.id} className="px-4 py-2.5 flex justify-between gap-3 text-xs">
+                <div key={m.id} className="py-2.5 flex justify-between gap-3 text-xs">
                   <div>
-                    <div className="text-[#F4F4F0]">
+                    <div className="text-[#161819]">
                       {m.source_location_id ? locMap.get(m.source_location_id)?.name : 'New'} →{' '}
                       {m.destination_location_id ? locMap.get(m.destination_location_id)?.name : '—'}
                     </div>
-                    <div className="text-[11px] text-[#F4F4F0]/50">
+                    <div className="text-[11px] text-[#848682]">
                       {m.transfer_ref ?? m.movement_type} &middot; By {m.responsible_person ?? '—'}
                       {m.notes ? ` · ${m.notes}` : ''}
                     </div>
                   </div>
-                  <div className="text-[11px] text-[#F4F4F0]/45 shrink-0">
+                  <div className="text-[11px] text-[#848682] shrink-0">
                     {new Date(m.occurred_at).toLocaleString('en-GB')}
                   </div>
                 </div>
@@ -629,12 +634,10 @@ export function AssetRegisterView({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#292C2D] pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
-          <h1 className="text-lg sm:text-xl font-semibold text-[#F4F4F0] tracking-tight">
-            Asset Register
-          </h1>
-          <p className="text-xs text-[#F4F4F0]/55 mt-0.5">
+          <h1 className="text-2xl av-heading">Asset Register</h1>
+          <p className="text-xs text-[#848682] mt-0.5">
             Individual tracked tools, serial numbers, custody, condition &amp; inspections ({filtered.length} of {assets.length}).
           </p>
         </div>
@@ -642,7 +645,7 @@ export function AssetRegisterView({
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 bg-[#89917A] hover:bg-[#97a087] text-[#161819] text-xs font-semibold uppercase tracking-wider cursor-pointer"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 av-btn-primary text-xs cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           Register Asset
@@ -652,19 +655,19 @@ export function AssetRegisterView({
       {/* Filters */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
         <div className="relative">
-          <Search className="w-4 h-4 text-[#F4F4F0]/40 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#848682] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search tag, name, serial…"
-            className="w-full min-h-[42px] bg-[#202324] border border-[#292C2D] pl-9 pr-3 text-xs text-[#F4F4F0]"
+            className="w-full min-h-[42px] av-input pl-9 pr-3 text-xs"
           />
         </div>
         <select
           value={locationFilter}
           onChange={(e) => setLocationFilter(e.target.value)}
-          className="min-h-[42px] bg-[#202324] border border-[#292C2D] px-2.5 text-xs text-[#F4F4F0]"
+          className="min-h-[42px] av-input px-2.5 text-xs"
         >
           <option value="">All Locations</option>
           {locations.map((l) => (
@@ -676,7 +679,7 @@ export function AssetRegisterView({
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="min-h-[42px] bg-[#202324] border border-[#292C2D] px-2.5 text-xs text-[#F4F4F0]"
+          className="min-h-[42px] av-input px-2.5 text-xs"
         >
           <option value="">All Statuses</option>
           <option value="available">Available</option>
@@ -691,7 +694,7 @@ export function AssetRegisterView({
         <select
           value={conditionFilter}
           onChange={(e) => setConditionFilter(e.target.value)}
-          className="min-h-[42px] bg-[#202324] border border-[#292C2D] px-2.5 text-xs text-[#F4F4F0]"
+          className="min-h-[42px] av-input px-2.5 text-xs"
         >
           <option value="">All Conditions</option>
           <option value="new">New</option>
@@ -705,11 +708,11 @@ export function AssetRegisterView({
 
       {/* Asset Cards */}
       {filtered.length === 0 ? (
-        <div className="border border-[#292C2D] bg-[#202324] p-8 text-center text-xs text-[#F4F4F0]/55">
+        <div className="av-card p-8 text-center text-xs text-[#848682]">
           No individual assets registered matching these filters. Tap &ldquo;Register Asset&rdquo; to track serialized tools and equipment.
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
           {filtered.map((a) => {
             const loc = a.current_location_id ? locMap.get(a.current_location_id) : undefined;
             const cat = a.category_id ? catMap.get(a.category_id) : undefined;
@@ -718,27 +721,27 @@ export function AssetRegisterView({
                 key={a.id}
                 type="button"
                 onClick={() => onSelectAssetId(a.id)}
-                className="border border-[#292C2D] bg-[#202324] active:bg-[#292C2D] hover:border-[#89917A] p-4 text-left space-y-2.5 cursor-pointer"
+                className="av-card p-4 text-left hover:border-[#161819]/20 transition-all space-y-2.5 cursor-pointer"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-[11px] font-mono text-[#89917A]">{a.asset_tag}</div>
-                    <div className="text-sm font-medium text-[#F4F4F0] truncate">{a.name}</div>
-                    <div className="text-xs text-[#F4F4F0]/55 truncate">
+                    <div className="text-[11px] font-mono text-[#848682]">{a.asset_tag}</div>
+                    <div className="text-sm font-medium text-[#161819] truncate">{a.name}</div>
+                    <div className="text-xs text-[#5C5E5B] truncate">
                       {a.manufacturer ?? '—'} {a.model ?? ''}
                     </div>
                   </div>
                   <AssetStatusBadge status={a.status} />
                 </div>
 
-                <div className="flex items-center justify-between text-xs pt-2 border-t border-[#292C2D]">
-                  <div className="text-[#F4F4F0]/70 truncate">
+                <div className="flex items-center justify-between text-xs pt-2.5 border-t border-[#161819]/[0.06]">
+                  <div className="text-[#5C5E5B] truncate">
                     {loc ? loc.name : 'Unassigned'}
                     {cat ? ` · ${cat.code}` : ''}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <AssetConditionBadge condition={a.condition} />
-                    <span className="tabular-nums font-medium text-[#F4F4F0]">
+                    <span className="tabular-nums font-medium text-[#161819]">
                       {formatGBP(a.current_estimated_value ?? a.purchase_cost)}
                     </span>
                   </div>
@@ -752,49 +755,49 @@ export function AssetRegisterView({
       {/* Register / Edit Asset Modal */}
       {formOpen && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
-          <div className="fixed inset-0 bg-black/75" onClick={() => setFormOpen(false)} />
+          <div className="fixed inset-0 bg-black/35 backdrop-blur-[1px]" onClick={() => setFormOpen(false)} />
           <form
             onSubmit={handleSave}
-            className="relative z-10 w-full sm:max-w-xl bg-[#202324] border-t sm:border border-[#292C2D] rounded-t-lg sm:rounded-none max-h-[92vh] flex flex-col pb-[env(safe-area-inset-bottom)]"
+            className="relative z-10 w-full sm:max-w-xl bg-[#F8F8F6] border border-[#DEDEDA] rounded-t-2xl sm:rounded-2xl max-h-[92vh] flex flex-col shadow-xl pb-[env(safe-area-inset-bottom)]"
           >
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#292C2D] bg-[#161819]">
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-[#F4F4F0]">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#161819]/[0.06]">
+              <h2 className="text-sm font-medium text-[#161819]">
                 {editingAsset ? 'Edit Asset' : 'Register Individual Asset'}
               </h2>
-              <button type="button" onClick={() => setFormOpen(false)} className="p-1 text-[#F4F4F0]/60">
-                <X className="w-5 h-5" />
+              <button type="button" onClick={() => setFormOpen(false)} className="w-8 h-8 rounded-full bg-[#F0F0ED] flex items-center justify-center text-[#5C5E5B]">
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="p-5 space-y-3.5 overflow-y-auto">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] uppercase text-[#F4F4F0]/60 mb-1">Asset Name *</label>
+                  <label className="block text-[11px] uppercase text-[#848682] mb-1">Asset Name *</label>
                   <input
                     type="text"
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Park Tool TW-5.2 Torque Wrench"
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase text-[#F4F4F0]/60 mb-1">Asset ID / Tag *</label>
+                  <label className="block text-[11px] uppercase text-[#848682] mb-1">Asset ID / Tag *</label>
                   <input
                     type="text"
                     required
                     value={assetTag}
                     onChange={(e) => setAssetTag(e.target.value)}
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase text-[#F4F4F0]/60 mb-1">Current Location</label>
+                  <label className="block text-[11px] uppercase text-[#848682] mb-1">Current Location</label>
                   <select
                     value={locationId}
                     onChange={(e) => setLocationId(e.target.value)}
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   >
                     <option value="">Unassigned</option>
                     {locations.map((l) => (
@@ -805,11 +808,11 @@ export function AssetRegisterView({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase text-[#F4F4F0]/60 mb-1">Category</label>
+                  <label className="block text-[11px] uppercase text-[#848682] mb-1">Category</label>
                   <select
                     value={categoryId}
                     onChange={(e) => setCategoryId(e.target.value)}
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   >
                     <option value="">Select Category</option>
                     {categories.map((c) => (
@@ -820,47 +823,47 @@ export function AssetRegisterView({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase text-[#F4F4F0]/60 mb-1">Manufacturer</label>
+                  <label className="block text-[11px] uppercase text-[#848682] mb-1">Manufacturer</label>
                   <input
                     type="text"
                     value={manufacturer}
                     onChange={(e) => setManufacturer(e.target.value)}
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase text-[#F4F4F0]/60 mb-1">Model</label>
+                  <label className="block text-[11px] uppercase text-[#848682] mb-1">Model</label>
                   <input
                     type="text"
                     value={model}
                     onChange={(e) => setModel(e.target.value)}
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase text-[#F4F4F0]/60 mb-1">Serial Number</label>
+                  <label className="block text-[11px] uppercase text-[#848682] mb-1">Serial Number</label>
                   <input
                     type="text"
                     value={serialNumber}
                     onChange={(e) => setSerialNumber(e.target.value)}
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase text-[#F4F4F0]/60 mb-1">Assigned Person</label>
+                  <label className="block text-[11px] uppercase text-[#848682] mb-1">Assigned Person</label>
                   <input
                     type="text"
                     value={assignedPerson}
                     onChange={(e) => setAssignedPerson(e.target.value)}
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase text-[#F4F4F0]/60 mb-1">Status</label>
+                  <label className="block text-[11px] uppercase text-[#848682] mb-1">Status</label>
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value as AssetStatus)}
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   >
                     <option value="available">Available</option>
                     <option value="in_stock">In Stock</option>
@@ -872,11 +875,11 @@ export function AssetRegisterView({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase text-[#F4F4F0]/60 mb-1">Condition</label>
+                  <label className="block text-[11px] uppercase text-[#848682] mb-1">Condition</label>
                   <select
                     value={condition}
                     onChange={(e) => setCondition(e.target.value as AssetCondition)}
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   >
                     <option value="new">New</option>
                     <option value="excellent">Excellent</option>
@@ -887,51 +890,51 @@ export function AssetRegisterView({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase text-[#F4F4F0]/60 mb-1">Purchase Cost (£)</label>
+                  <label className="block text-[11px] uppercase text-[#848682] mb-1">Purchase Cost (£)</label>
                   <input
                     type="number"
                     inputMode="decimal"
                     step="0.01"
                     value={purchaseCost}
                     onChange={(e) => setPurchaseCost(e.target.value)}
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase text-[#F4F4F0]/60 mb-1">Est. Value (£)</label>
+                  <label className="block text-[11px] uppercase text-[#848682] mb-1">Est. Value (£)</label>
                   <input
                     type="number"
                     inputMode="decimal"
                     step="0.01"
                     value={estimatedVal}
                     onChange={(e) => setEstimatedVal(e.target.value)}
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase text-[#F4F4F0]/60 mb-1">Purchase Date</label>
+                  <label className="block text-[11px] uppercase text-[#848682] mb-1">Purchase Date</label>
                   <input
                     type="date"
                     value={purchaseDate}
                     onChange={(e) => setPurchaseDate(e.target.value)}
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase text-[#F4F4F0]/60 mb-1">Next Inspection Due</label>
+                  <label className="block text-[11px] uppercase text-[#848682] mb-1">Next Inspection Due</label>
                   <input
                     type="date"
                     value={nextInspection}
                     onChange={(e) => setNextInspection(e.target.value)}
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase text-[#F4F4F0]/60 mb-1">Supplier</label>
+                  <label className="block text-[11px] uppercase text-[#848682] mb-1">Supplier</label>
                   <select
                     value={supplierId}
                     onChange={(e) => setSupplierId(e.target.value)}
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   >
                     <option value="">Unassigned</option>
                     {suppliers.map((s) => (
@@ -942,9 +945,9 @@ export function AssetRegisterView({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase text-[#F4F4F0]/60 mb-1">Photo</label>
-                  <label className="inline-flex items-center justify-center gap-1.5 w-full min-h-[42px] border border-[#292C2D] bg-[#161819] text-xs text-[#F4F4F0] cursor-pointer">
-                    <Camera className="w-3.5 h-3.5 text-[#89917A]" />
+                  <label className="block text-[11px] uppercase text-[#848682] mb-1">Photo</label>
+                  <label className="inline-flex items-center justify-center gap-1.5 w-full min-h-[42px] av-btn-secondary text-xs cursor-pointer">
+                    <Camera className="w-3.5 h-3.5" />
                     <span>{imageUrl ? 'Photo Attached' : 'Capture / Upload'}</span>
                     <input
                       type="file"
@@ -958,28 +961,28 @@ export function AssetRegisterView({
               </div>
 
               <div>
-                <label className="block text-[11px] uppercase text-[#F4F4F0]/60 mb-1">Notes</label>
+                <label className="block text-[11px] uppercase text-[#848682] mb-1">Notes</label>
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full bg-[#161819] border border-[#292C2D] px-3 py-2 text-sm text-[#F4F4F0]"
+                  className="w-full av-input px-3 py-2 text-sm"
                 />
               </div>
             </div>
 
-            <div className="flex gap-3 px-5 py-3.5 border-t border-[#292C2D] bg-[#161819]">
+            <div className="flex gap-3 px-5 py-3.5 border-t border-[#161819]/[0.06] bg-[#F0F0ED]">
               <button
                 type="button"
                 onClick={() => setFormOpen(false)}
-                className="flex-1 min-h-[44px] border border-[#292C2D] text-xs uppercase tracking-wider text-[#F4F4F0]/75 cursor-pointer"
+                className="flex-1 min-h-[44px] av-btn-secondary text-xs cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="flex-1 min-h-[44px] bg-[#89917A] text-[#161819] text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                className="flex-1 min-h-[44px] av-btn-primary text-xs cursor-pointer"
               >
                 {saving ? 'Saving…' : 'Save Asset'}
               </button>

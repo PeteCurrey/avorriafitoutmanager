@@ -83,7 +83,6 @@ export function LocationsView({
   const [formOpen, setFormOpen] = useState(false);
   const [editingLocation, setEditingLocation] = useState<FitoutLocation | null>(null);
 
-  // Location / Vehicle form state
   const [name, setName] = useState('');
   const [locType, setLocType] = useState<LocationType>('mobile_workshop');
   const [refCode, setRefCode] = useState('');
@@ -98,7 +97,6 @@ export function LocationsView({
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Readiness quick-add
   const [newReadyTitle, setNewReadyTitle] = useState('');
   const [newReadyCatId, setNewReadyCatId] = useState('');
   const [newReadyQty, setNewReadyQty] = useState(1);
@@ -221,7 +219,6 @@ export function LocationsView({
     }
   };
 
-  // Location Detail Screen
   if (activeLocation) {
     const scopeIds = getDescendantIds(activeLocation.id);
     const childLocations = locations.filter((l) => l.parent_location_id === activeLocation.id);
@@ -275,26 +272,24 @@ export function LocationsView({
 
     return (
       <div className="space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#292C2D] pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-start gap-3">
             <button
               type="button"
               onClick={() => onSelectLocationId(null)}
-              className="w-10 h-10 flex items-center justify-center border border-[#292C2D] bg-[#202324] text-[#F4F4F0] shrink-0 cursor-pointer"
+              className="w-10 h-10 rounded-full bg-[#F8F8F6] border border-[#DEDEDA] flex items-center justify-center text-[#161819] shrink-0 cursor-pointer"
               aria-label="Back to Locations"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-mono text-[#89917A]">{activeLocation.reference_code}</span>
+                <span className="text-xs font-mono text-[#848682]">{activeLocation.reference_code}</span>
                 <LocationTypeBadge type={activeLocation.location_type} />
                 {vehicle && <VehicleStatusBadge status={vehicle.vehicle_status} />}
               </div>
-              <h1 className="text-lg sm:text-xl font-semibold text-[#F4F4F0] mt-1">
-                {activeLocation.name}
-              </h1>
-              <p className="text-xs text-[#F4F4F0]/55 mt-0.5">
+              <h1 className="text-2xl av-heading mt-1">{activeLocation.name}</h1>
+              <p className="text-xs text-[#848682] mt-0.5">
                 {activeLocation.responsible_person ? `Lead: ${activeLocation.responsible_person}` : ''}
                 {vehicle?.registration_number ? ` · Reg: ${vehicle.registration_number}` : ''}
                 {activeLocation.qr_code ? ` · QR: ${activeLocation.qr_code}` : ''}
@@ -306,7 +301,7 @@ export function LocationsView({
             <button
               type="button"
               onClick={() => onStartTransferFrom(activeLocation.id)}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-3 bg-[#89917A] text-[#161819] text-xs font-semibold uppercase tracking-wider cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-4 av-btn-primary text-xs cursor-pointer"
             >
               <ArrowLeftRight className="w-3.5 h-3.5" />
               Transfer Out
@@ -314,7 +309,7 @@ export function LocationsView({
             <button
               type="button"
               onClick={() => onStartStocktakeAt(activeLocation.id)}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-3 border border-[#292C2D] bg-[#202324] text-xs uppercase tracking-wider text-[#F4F4F0] cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-4 av-btn-secondary text-xs cursor-pointer"
             >
               <ClipboardList className="w-3.5 h-3.5 text-[#89917A]" />
               Stocktake
@@ -322,7 +317,7 @@ export function LocationsView({
             <button
               type="button"
               onClick={() => openEditModal(activeLocation)}
-              className="min-h-[40px] px-3 border border-[#292C2D] bg-[#202324] text-xs uppercase tracking-wider text-[#F4F4F0]/80 cursor-pointer"
+              className="min-h-[40px] px-4 av-btn-secondary text-xs cursor-pointer"
             >
               Edit
             </button>
@@ -333,7 +328,7 @@ export function LocationsView({
                   status: (activeLocation.status === 'active' ? 'inactive' : 'active') as LocationStatus,
                 })
               }
-              className="min-h-[40px] px-3 border border-[#292C2D] bg-[#161819] text-xs uppercase tracking-wider text-[#F4F4F0]/60 cursor-pointer"
+              className="min-h-[40px] px-4 av-btn-secondary text-xs text-[#5C5E5B] cursor-pointer"
             >
               {activeLocation.status === 'active' ? 'Deactivate' : 'Reactivate'}
             </button>
@@ -341,44 +336,42 @@ export function LocationsView({
         </div>
 
         {/* Summary Metrics */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-          <div className="border border-[#292C2D] bg-[#202324] p-3.5">
-            <div className="text-[11px] uppercase tracking-wider text-[#F4F4F0]/55">Assigned Assets</div>
-            <div className="text-xl font-semibold tabular-nums mt-1">{locAssets.length}</div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="av-card p-4">
+            <div className="text-[11px] text-[#848682]">Assigned assets</div>
+            <div className="text-2xl av-heading tabular-nums mt-1">{locAssets.length}</div>
           </div>
-          <div className="border border-[#292C2D] bg-[#202324] p-3.5">
-            <div className="text-[11px] uppercase tracking-wider text-[#F4F4F0]/55">Asset Valuation</div>
-            <div className="text-xl font-semibold tabular-nums text-[#89917A] mt-1">
-              {formatGBP(totalAssetVal)}
-            </div>
+          <div className="av-card p-4">
+            <div className="text-[11px] text-[#848682]">Asset valuation</div>
+            <div className="text-2xl av-heading tabular-nums mt-1">{formatGBP(totalAssetVal)}</div>
           </div>
-          <div className="border border-[#292C2D] bg-[#202324] p-3.5">
-            <div className="text-[11px] uppercase tracking-wider text-[#F4F4F0]/55">Bulk Stock Lines</div>
-            <div className="text-xl font-semibold tabular-nums mt-1">{locStock.length}</div>
+          <div className="av-card p-4">
+            <div className="text-[11px] text-[#848682]">Bulk stock lines</div>
+            <div className="text-2xl av-heading tabular-nums mt-1">{locStock.length}</div>
           </div>
-          <div className="border border-[#292C2D] bg-[#202324] p-3.5">
-            <div className="text-[11px] uppercase tracking-wider text-[#F4F4F0]/55">Sublocations</div>
-            <div className="text-xl font-semibold tabular-nums mt-1">{childLocations.length}</div>
+          <div className="av-card p-4">
+            <div className="text-[11px] text-[#848682]">Sublocations</div>
+            <div className="text-2xl av-heading tabular-nums mt-1">{childLocations.length}</div>
           </div>
         </div>
 
         {/* Sublocations */}
-        <div className="border border-[#292C2D] bg-[#202324] p-4 space-y-3">
+        <div className="av-card p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#F4F4F0]">
+            <h2 className="text-xs font-medium text-[#161819]">
               Internal Storage / Sublocations ({childLocations.length})
             </h2>
             <button
               type="button"
               onClick={() => openCreateModal(activeLocation.id)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-[#89917A]/50 text-xs text-[#89917A] cursor-pointer"
+              className="inline-flex items-center gap-1 px-3 py-1.5 av-btn-secondary text-xs cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               Add Sublocation
             </button>
           </div>
           {childLocations.length === 0 ? (
-            <p className="text-xs text-[#F4F4F0]/50">No sublocations defined yet.</p>
+            <p className="text-xs text-[#848682]">No sublocations defined yet.</p>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {childLocations.map((sub) => {
@@ -388,15 +381,15 @@ export function LocationsView({
                     key={sub.id}
                     type="button"
                     onClick={() => onSelectLocationId(sub.id)}
-                    className="flex items-center justify-between border border-[#292C2D] bg-[#161819] p-3 text-left active:bg-[#292C2D] cursor-pointer"
+                    className="flex items-center justify-between av-card-muted p-3.5 text-left hover:bg-[#E8E8E5]/70 cursor-pointer"
                   >
                     <div>
-                      <div className="text-xs font-medium text-[#F4F4F0]">{sub.name}</div>
-                      <div className="text-[11px] text-[#F4F4F0]/50 mt-0.5">
+                      <div className="text-xs font-medium text-[#161819]">{sub.name}</div>
+                      <div className="text-[11px] text-[#848682] mt-0.5">
                         {sub.reference_code} &middot; {subAssetCount} assets
                       </div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-[#F4F4F0]/40" />
+                    <ChevronRight className="w-4 h-4 text-[#848682]" />
                   </button>
                 );
               })}
@@ -404,37 +397,35 @@ export function LocationsView({
           )}
         </div>
 
-        {/* Vehicle Readiness Checklist (if Mobile Workshop) */}
+        {/* Vehicle Readiness Checklist */}
         {vehicle && (
-          <div className="border border-[#292C2D] bg-[#202324] p-4 space-y-3">
+          <div className="av-card p-5 space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-[#F4F4F0]">
-                  Vehicle Readiness Checklist
-                </h2>
-                <p className="text-[11px] text-[#F4F4F0]/55 mt-0.5">
+                <h2 className="text-xs font-medium text-[#161819]">Vehicle Readiness Checklist</h2>
+                <p className="text-[11px] text-[#848682] mt-0.5">
                   {readyCount} of {vehReadiness.length} essential categories satisfied in {vehicle.vehicle_name}
                 </p>
               </div>
-              <span className="text-sm font-semibold tabular-nums text-[#89917A]">
+              <span className="text-base av-heading tabular-nums">
                 {vehReadiness.length > 0 ? Math.round((readyCount / vehReadiness.length) * 100) : 0}%
               </span>
             </div>
 
-            <div className="divide-y divide-[#292C2D] border border-[#292C2D] bg-[#161819]">
+            <div className="divide-y divide-[#161819]/[0.06] av-card-muted">
               {vehReadiness.map((req) => {
                 const { availableCount, ready } = checkReadinessMatch(req);
                 return (
-                  <div key={req.id} className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs">
+                  <div key={req.id} className="px-4 py-2.5 flex items-center justify-between gap-3 text-xs">
                     <div className="flex items-center gap-2.5 min-w-0">
                       {ready ? (
                         <CheckCircle2 className="w-4 h-4 text-[#89917A] shrink-0" />
                       ) : (
-                        <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+                        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
                       )}
                       <div className="min-w-0">
-                        <div className="font-medium text-[#F4F4F0] truncate">{req.title}</div>
-                        <div className="text-[11px] text-[#F4F4F0]/50 tabular-nums">
+                        <div className="font-medium text-[#161819] truncate">{req.title}</div>
+                        <div className="text-[11px] text-[#848682] tabular-nums">
                           {availableCount} / {req.required_qty} available in vehicle
                         </div>
                       </div>
@@ -442,7 +433,7 @@ export function LocationsView({
                     <button
                       type="button"
                       onClick={() => void onDeleteReadinessItem(req.id)}
-                      className="p-1.5 text-[#F4F4F0]/45 hover:text-rose-300 cursor-pointer"
+                      className="p-1.5 text-[#848682] hover:text-rose-600 cursor-pointer"
                       aria-label="Remove requirement"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -473,12 +464,12 @@ export function LocationsView({
                 value={newReadyTitle}
                 onChange={(e) => setNewReadyTitle(e.target.value)}
                 placeholder="Add readiness requirement…"
-                className="sm:col-span-2 min-h-[40px] bg-[#161819] border border-[#292C2D] px-3 text-xs text-[#F4F4F0]"
+                className="sm:col-span-2 min-h-[40px] av-input px-3 text-xs"
               />
               <select
                 value={newReadyCatId}
                 onChange={(e) => setNewReadyCatId(e.target.value)}
-                className="min-h-[40px] bg-[#161819] border border-[#292C2D] px-2.5 text-xs text-[#F4F4F0]"
+                className="min-h-[40px] av-input px-2.5 text-xs"
               >
                 <option value="">Any Category</option>
                 {categories.map((c) => (
@@ -494,11 +485,11 @@ export function LocationsView({
                   min={1}
                   value={newReadyQty}
                   onChange={(e) => setNewReadyQty(Math.max(1, Number(e.target.value)))}
-                  className="w-16 min-h-[40px] bg-[#161819] border border-[#292C2D] px-2 text-center text-xs tabular-nums"
+                  className="w-16 min-h-[40px] av-input px-2 text-center text-xs tabular-nums"
                 />
                 <button
                   type="submit"
-                  className="flex-1 min-h-[40px] bg-[#89917A] text-[#161819] text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                  className="flex-1 min-h-[40px] av-btn-primary text-xs cursor-pointer"
                 >
                   Add
                 </button>
@@ -507,26 +498,26 @@ export function LocationsView({
           </div>
         )}
 
-        {/* Assets & Bulk Stock at Location */}
+        {/* Assets & Bulk Stock */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="border border-[#292C2D] bg-[#202324]">
-            <div className="px-4 py-3 border-b border-[#292C2D] bg-[#161819] text-xs font-semibold uppercase tracking-wider">
+          <div className="av-card p-5">
+            <div className="text-xs font-medium text-[#161819] mb-3">
               Assets Held Here ({locAssets.length})
             </div>
-            <div className="divide-y divide-[#292C2D] max-h-80 overflow-y-auto">
+            <div className="divide-y divide-[#161819]/[0.06] max-h-80 overflow-y-auto">
               {locAssets.length === 0 ? (
-                <div className="p-4 text-xs text-[#F4F4F0]/50">No individual assets assigned here.</div>
+                <div className="py-4 text-xs text-[#848682]">No individual assets assigned here.</div>
               ) : (
                 locAssets.map((a) => (
                   <button
                     key={a.id}
                     type="button"
                     onClick={() => onSelectAsset(a.id)}
-                    className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-[#161819]/40 cursor-pointer"
+                    className="w-full py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[#F0F0ED]/60 px-2 rounded-lg cursor-pointer"
                   >
                     <div className="min-w-0">
-                      <div className="text-xs font-medium text-[#F4F4F0] truncate">{a.name}</div>
-                      <div className="text-[11px] text-[#F4F4F0]/50">
+                      <div className="text-xs font-medium text-[#161819] truncate">{a.name}</div>
+                      <div className="text-[11px] text-[#848682]">
                         {a.asset_tag} &middot; {locMap.get(a.current_location_id ?? '')?.name}
                       </div>
                     </div>
@@ -540,26 +531,26 @@ export function LocationsView({
             </div>
           </div>
 
-          <div className="border border-[#292C2D] bg-[#202324]">
-            <div className="px-4 py-3 border-b border-[#292C2D] bg-[#161819] text-xs font-semibold uppercase tracking-wider">
+          <div className="av-card p-5">
+            <div className="text-xs font-medium text-[#161819] mb-3">
               Bulk Stock Balances ({locStock.length})
             </div>
-            <div className="divide-y divide-[#292C2D] max-h-80 overflow-y-auto">
+            <div className="divide-y divide-[#161819]/[0.06] max-h-80 overflow-y-auto">
               {locStock.length === 0 ? (
-                <div className="p-4 text-xs text-[#F4F4F0]/50">No bulk stock recorded at this location.</div>
+                <div className="py-4 text-xs text-[#848682]">No bulk stock recorded at this location.</div>
               ) : (
                 locStock.map((s) => {
                   const it = itemMap.get(s.item_id);
                   return (
-                    <div key={s.id} className="px-4 py-3 flex items-center justify-between gap-2 text-xs">
+                    <div key={s.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
                       <div className="min-w-0">
-                        <div className="font-medium text-[#F4F4F0] truncate">{it?.name ?? 'Item'}</div>
-                        <div className="text-[11px] text-[#F4F4F0]/50">
+                        <div className="font-medium text-[#161819] truncate">{it?.name ?? 'Item'}</div>
+                        <div className="text-[11px] text-[#848682]">
                           {locMap.get(s.location_id)?.name}
                           {s.min_stock_level > 0 ? ` · Min ${s.min_stock_level}` : ''}
                         </div>
                       </div>
-                      <div className="text-sm font-semibold tabular-nums text-[#89917A]">
+                      <div className="text-sm font-semibold tabular-nums text-[#4b523f]">
                         {s.quantity_on_hand}
                       </div>
                     </div>
@@ -571,26 +562,26 @@ export function LocationsView({
         </div>
 
         {/* Recent Location Movements */}
-        <div className="border border-[#292C2D] bg-[#202324]">
-          <div className="px-4 py-3 border-b border-[#292C2D] bg-[#161819] text-xs font-semibold uppercase tracking-wider">
+        <div className="av-card p-5">
+          <div className="text-xs font-medium text-[#161819] mb-3">
             Recent Movement History ({locMovements.length})
           </div>
-          <div className="divide-y divide-[#292C2D]">
+          <div className="divide-y divide-[#161819]/[0.06]">
             {locMovements.length === 0 ? (
-              <div className="p-4 text-xs text-[#F4F4F0]/50">No movements recorded yet.</div>
+              <div className="py-3 text-xs text-[#848682]">No movements recorded yet.</div>
             ) : (
               locMovements.map((m) => (
-                <div key={m.id} className="px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
+                <div key={m.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
                   <div className="min-w-0">
-                    <div className="text-[#F4F4F0] truncate">
+                    <div className="text-[#161819] truncate">
                       {m.transfer_ref ?? m.movement_type} &middot; Qty {m.quantity}
                     </div>
-                    <div className="text-[11px] text-[#F4F4F0]/50 truncate">
+                    <div className="text-[11px] text-[#848682] truncate">
                       {m.source_location_id ? locMap.get(m.source_location_id)?.name : '—'} →{' '}
                       {m.destination_location_id ? locMap.get(m.destination_location_id)?.name : '—'}
                     </div>
                   </div>
-                  <div className="text-[11px] text-[#F4F4F0]/45 shrink-0">
+                  <div className="text-[11px] text-[#848682] shrink-0">
                     {new Date(m.occurred_at).toLocaleDateString('en-GB')}
                   </div>
                 </div>
@@ -604,12 +595,10 @@ export function LocationsView({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#292C2D] pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
-          <h1 className="text-lg sm:text-xl font-semibold text-[#F4F4F0] tracking-tight">
-            Locations &amp; Vehicles
-          </h1>
-          <p className="text-xs text-[#F4F4F0]/55 mt-0.5">
+          <h1 className="text-2xl av-heading">Locations &amp; Vehicles</h1>
+          <p className="text-xs text-[#848682] mt-0.5">
             Mobile workshops, warehouses, internal storage hierarchies &amp; van readiness.
           </p>
         </div>
@@ -617,7 +606,7 @@ export function LocationsView({
         <button
           type="button"
           onClick={() => openCreateModal('')}
-          className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 bg-[#89917A] hover:bg-[#97a087] text-[#161819] text-xs font-semibold uppercase tracking-wider cursor-pointer"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 av-btn-primary text-xs cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           New Location / Van
@@ -625,11 +614,11 @@ export function LocationsView({
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-3">
         <select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="min-h-[40px] bg-[#202324] border border-[#292C2D] px-3 text-xs text-[#F4F4F0]"
+          className="min-h-[40px] av-input px-3 text-xs"
         >
           <option value="">Top-Level Locations</option>
           <option value="mobile_workshop">Mobile Workshops / Vans</option>
@@ -640,28 +629,31 @@ export function LocationsView({
           <option value="supplier">Suppliers</option>
         </select>
 
-        <label className="inline-flex items-center gap-2 text-xs text-[#F4F4F0]/70 cursor-pointer">
+        <label className="inline-flex items-center gap-2 text-xs text-[#5C5E5B] cursor-pointer">
           <input
             type="checkbox"
             checked={showInactive}
             onChange={(e) => setShowInactive(e.target.checked)}
-            className="w-4 h-4 accent-[#89917A]"
+            className="w-4 h-4 accent-[#161819]"
           />
           Show inactive
         </label>
       </div>
 
       {/* Locations Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
         {topLocations.map((loc) => {
           const scopeIds = getDescendantIds(loc.id);
-          const locAssetCount = assets.filter(
+          const locAssets = assets.filter(
             (a) => a.current_location_id && scopeIds.includes(a.current_location_id)
-          ).length;
+          );
           const locStockUnits = locationStock
             .filter((s) => scopeIds.includes(s.location_id))
             .reduce((sum, s) => sum + s.quantity_on_hand, 0);
-          const childCount = locations.filter((l) => l.parent_location_id === loc.id).length;
+          const locVal = locAssets.reduce(
+            (sum, a) => sum + (Number(a.current_estimated_value ?? a.purchase_cost) || 0),
+            0
+          );
           const veh = vehicleByLocId.get(loc.id);
 
           return (
@@ -669,22 +661,22 @@ export function LocationsView({
               key={loc.id}
               type="button"
               onClick={() => onSelectLocationId(loc.id)}
-              className="border border-[#292C2D] bg-[#202324] active:bg-[#292C2D] hover:border-[#89917A] p-4 text-left space-y-3 cursor-pointer"
+              className="av-card p-5 text-left hover:border-[#161819]/20 transition-all space-y-3.5 cursor-pointer"
             >
               <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 bg-[#161819] border border-[#292C2D] flex items-center justify-center shrink-0">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#F0F0ED] flex items-center justify-center shrink-0">
                     {loc.location_type === 'mobile_workshop' ? (
-                      <Truck className="w-4 h-4 text-[#89917A]" />
+                      <Truck className="w-4 h-4 text-[#161819]" />
                     ) : loc.location_type === 'warehouse' ? (
-                      <Warehouse className="w-4 h-4 text-[#89917A]" />
+                      <Warehouse className="w-4 h-4 text-[#161819]" />
                     ) : (
-                      <MapPin className="w-4 h-4 text-[#89917A]" />
+                      <MapPin className="w-4 h-4 text-[#161819]" />
                     )}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[11px] font-mono text-[#89917A]">{loc.reference_code}</div>
-                    <div className="text-sm font-medium text-[#F4F4F0] truncate">{loc.name}</div>
+                    <div className="text-[11px] font-mono text-[#848682]">{loc.reference_code}</div>
+                    <div className="text-sm font-medium text-[#161819] truncate">{loc.name}</div>
                   </div>
                 </div>
                 {veh ? (
@@ -695,21 +687,21 @@ export function LocationsView({
               </div>
 
               {loc.description && (
-                <p className="text-xs text-[#F4F4F0]/55 line-clamp-2">{loc.description}</p>
+                <p className="text-xs text-[#5C5E5B] line-clamp-2">{loc.description}</p>
               )}
 
-              <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-[#292C2D] text-[11px] tabular-nums">
+              <div className="grid grid-cols-3 gap-2 pt-3 border-t border-[#161819]/[0.06] text-xs tabular-nums">
                 <div>
-                  <span className="text-[#F4F4F0]/45 block">Assets</span>
-                  <span className="font-semibold text-[#F4F4F0]">{locAssetCount}</span>
+                  <span className="text-[10px] text-[#848682] block">Assets</span>
+                  <span className="font-medium text-[#161819]">{locAssets.length}</span>
                 </div>
                 <div>
-                  <span className="text-[#F4F4F0]/45 block">Stock Units</span>
-                  <span className="font-semibold text-[#F4F4F0]">{locStockUnits}</span>
+                  <span className="text-[10px] text-[#848682] block">Stock Units</span>
+                  <span className="font-medium text-[#161819]">{locStockUnits}</span>
                 </div>
                 <div>
-                  <span className="text-[#F4F4F0]/45 block">Sublocations</span>
-                  <span className="font-semibold text-[#89917A]">{childCount}</span>
+                  <span className="text-[10px] text-[#848682] block">Value</span>
+                  <span className="font-medium text-[#4b523f]">{formatGBP(locVal)}</span>
                 </div>
               </div>
             </button>
@@ -720,30 +712,30 @@ export function LocationsView({
       {/* Create / Edit Location Modal */}
       {formOpen && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
-          <div className="fixed inset-0 bg-black/75" onClick={() => setFormOpen(false)} />
+          <div className="fixed inset-0 bg-black/35 backdrop-blur-[1px]" onClick={() => setFormOpen(false)} />
           <form
             onSubmit={handleSaveLocation}
-            className="relative z-10 w-full sm:max-w-lg bg-[#202324] border-t sm:border border-[#292C2D] rounded-t-lg sm:rounded-none max-h-[90vh] flex flex-col pb-[env(safe-area-inset-bottom)]"
+            className="relative z-10 w-full sm:max-w-lg bg-[#F8F8F6] border border-[#DEDEDA] rounded-t-2xl sm:rounded-2xl max-h-[90vh] flex flex-col shadow-xl pb-[env(safe-area-inset-bottom)]"
           >
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#292C2D] bg-[#161819]">
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-[#F4F4F0]">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#161819]/[0.06]">
+              <h2 className="text-sm font-medium text-[#161819]">
                 {editingLocation ? 'Edit Location' : 'Create Location / Vehicle'}
               </h2>
-              <button type="button" onClick={() => setFormOpen(false)} className="p-1 text-[#F4F4F0]/60">
-                <X className="w-5 h-5" />
+              <button type="button" onClick={() => setFormOpen(false)} className="w-8 h-8 rounded-full bg-[#F0F0ED] flex items-center justify-center text-[#5C5E5B]">
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="p-5 space-y-3.5 overflow-y-auto">
               {formError && (
-                <div className="border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+                <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-800">
                   {formError}
                 </div>
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+                  <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                     Location Name *
                   </label>
                   <input
@@ -752,11 +744,11 @@ export function LocationsView({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Avorria Sprinter 002"
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+                  <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                     Reference Code *
                   </label>
                   <input
@@ -765,20 +757,20 @@ export function LocationsView({
                     value={refCode}
                     onChange={(e) => setRefCode(e.target.value)}
                     placeholder="e.g. VAN-002"
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+                  <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                     Location Type
                   </label>
                   <select
                     value={locType}
                     onChange={(e) => setLocType(e.target.value as LocationType)}
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   >
                     <option value="mobile_workshop">Mobile Workshop / Van</option>
                     <option value="warehouse">Warehouse</option>
@@ -790,13 +782,13 @@ export function LocationsView({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+                  <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                     Parent Location
                   </label>
                   <select
                     value={parentId}
                     onChange={(e) => setParentId(e.target.value)}
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   >
                     <option value="">None (Top-Level)</option>
                     {locations
@@ -811,8 +803,8 @@ export function LocationsView({
               </div>
 
               {locType === 'mobile_workshop' && (
-                <div className="border border-[#292C2D] bg-[#161819] p-3.5 space-y-3">
-                  <div className="text-[11px] uppercase tracking-wider text-[#89917A]">
+                <div className="av-card-muted p-3.5 space-y-3">
+                  <div className="text-[11px] uppercase tracking-wider text-[#5C5E5B]">
                     Vehicle Profile
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -821,20 +813,20 @@ export function LocationsView({
                       value={regNumber}
                       onChange={(e) => setRegNumber(e.target.value)}
                       placeholder="Registration number"
-                      className="w-full min-h-[40px] bg-[#202324] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                      className="w-full min-h-[40px] av-input px-3 text-sm"
                     />
                     <input
                       type="text"
                       value={makeModel}
                       onChange={(e) => setMakeModel(e.target.value)}
                       placeholder="Make & Model"
-                      className="w-full min-h-[40px] bg-[#202324] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                      className="w-full min-h-[40px] av-input px-3 text-sm"
                     />
                   </div>
                   <select
                     value={vehicleStatus}
                     onChange={(e) => setVehicleStatus(e.target.value as VehicleStatus)}
-                    className="w-full min-h-[40px] bg-[#202324] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[40px] av-input px-3 text-sm"
                   >
                     <option value="fitout_in_progress">Fitout in Progress</option>
                     <option value="operational">Operational</option>
@@ -847,54 +839,54 @@ export function LocationsView({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+                  <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                     Responsible Person
                   </label>
                   <input
                     type="text"
                     value={responsible}
                     onChange={(e) => setResponsible(e.target.value)}
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+                  <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                     Address (Optional)
                   </label>
                   <input
                     type="text"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+                <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                   Description / Notes
                 </label>
                 <textarea
                   rows={2}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full bg-[#161819] border border-[#292C2D] px-3 py-2 text-sm text-[#F4F4F0]"
+                  className="w-full av-input px-3 py-2 text-sm"
                 />
               </div>
             </div>
 
-            <div className="flex gap-3 px-5 py-3.5 border-t border-[#292C2D] bg-[#161819]">
+            <div className="flex gap-3 px-5 py-3.5 border-t border-[#161819]/[0.06] bg-[#F0F0ED]">
               <button
                 type="button"
                 onClick={() => setFormOpen(false)}
-                className="flex-1 min-h-[44px] border border-[#292C2D] text-xs uppercase tracking-wider text-[#F4F4F0]/75 cursor-pointer"
+                className="flex-1 min-h-[44px] av-btn-secondary text-xs cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="flex-1 min-h-[44px] bg-[#89917A] text-[#161819] text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                className="flex-1 min-h-[44px] av-btn-primary text-xs cursor-pointer"
               >
                 {saving ? 'Saving…' : 'Save Location'}
               </button>

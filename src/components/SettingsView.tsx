@@ -80,37 +80,37 @@ export function SettingsView({
   };
 
   return (
-    <div className="space-y-6 max-w-3xl">
-      <div className="border-b border-[#292C2D] pb-4">
-        <h1 className="text-xl font-semibold text-[#F4F4F0] tracking-tight">Settings &amp; Backups</h1>
-        <p className="text-xs text-[#F4F4F0]/55 mt-1">
+    <div className="space-y-5 max-w-3xl">
+      <div>
+        <h1 className="text-2xl av-heading">Settings &amp; Backups</h1>
+        <p className="text-xs text-[#848682] mt-0.5">
           Internal system configuration, data export, and backup utilities.
         </p>
       </div>
 
-      <div className="border border-[#292C2D] bg-[#202324] p-5 space-y-3">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-[#89917A]">
+      <div className="av-card p-5 space-y-3">
+        <h2 className="text-xs font-medium uppercase tracking-wider text-[#848682]">
           Access &amp; Infrastructure
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <div className="bg-[#161819] border border-[#292C2D] p-3">
-            <div className="text-[#F4F4F0]/50">Authorised Owner</div>
-            <div className="text-[#F4F4F0] font-medium mt-0.5">{OWNER_EMAIL}</div>
-            <div className="text-[11px] text-[#F4F4F0]/40 mt-0.5 tabular-nums">{OWNER_USER_ID}</div>
+          <div className="av-card-muted p-3.5">
+            <div className="text-[#848682]">Authorised Owner</div>
+            <div className="text-[#161819] font-medium mt-0.5">{OWNER_EMAIL}</div>
+            <div className="text-[11px] text-[#848682] mt-0.5 tabular-nums">{OWNER_USER_ID}</div>
           </div>
-          <div className="bg-[#161819] border border-[#292C2D] p-3">
-            <div className="text-[#F4F4F0]/50">Supabase Project</div>
-            <div className="text-[#F4F4F0] font-medium mt-0.5">srwnksmwmnctpuntsdxf</div>
-            <div className="text-[11px] text-[#F4F4F0]/40 mt-0.5">Owner-pinned RLS enabled on all fitout_* tables</div>
+          <div className="av-card-muted p-3.5">
+            <div className="text-[#848682]">Supabase Project</div>
+            <div className="text-[#161819] font-medium mt-0.5">srwnksmwmnctpuntsdxf</div>
+            <div className="text-[11px] text-[#848682] mt-0.5">Owner-pinned RLS enabled on all fitout_* tables</div>
           </div>
         </div>
       </div>
 
-      <div className="border border-[#292C2D] bg-[#202324] p-5 space-y-4">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-[#89917A]">
+      <div className="av-card p-5 space-y-4">
+        <h2 className="text-xs font-medium uppercase tracking-wider text-[#848682]">
           Export &amp; Backup
         </h2>
-        <p className="text-xs text-[#F4F4F0]/65 leading-relaxed">
+        <p className="text-xs text-[#5C5E5B] leading-relaxed">
           Download a complete JSON snapshot of all workshop inventory, zones, suppliers, purchase
           records, and fitout tasks, or export individual CSV reports.
         </p>
@@ -118,7 +118,7 @@ export function SettingsView({
           <button
             type="button"
             onClick={exportFullBackup}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#89917A] hover:bg-[#97a087] text-[#161819] text-xs font-semibold uppercase tracking-wider cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 av-btn-primary text-xs cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             Download Full JSON Backup
@@ -126,7 +126,7 @@ export function SettingsView({
           <button
             type="button"
             onClick={exportPurchasesCsv}
-            className="inline-flex items-center gap-1.5 px-4 py-2 border border-[#292C2D] bg-[#161819] hover:border-[#89917A] text-xs uppercase tracking-wider text-[#F4F4F0] cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 av-btn-secondary text-xs cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             Export Purchase History CSV
@@ -134,7 +134,7 @@ export function SettingsView({
           <button
             type="button"
             onClick={() => void onRefresh()}
-            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 border border-[#292C2D] bg-[#161819] hover:border-[#3a3e40] text-xs uppercase tracking-wider text-[#F4F4F0]/80 cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 av-btn-secondary text-xs cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             Sync Database
@@ -142,15 +142,15 @@ export function SettingsView({
         </div>
       </div>
 
-      <div className="border border-[#292C2D] bg-[#202324] p-5 flex items-center justify-between gap-4">
+      <div className="av-card p-5 flex items-center justify-between gap-4">
         <div>
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#F4F4F0]">Session</h2>
-          <p className="text-xs text-[#F4F4F0]/55 mt-0.5">Sign out of Avorria Workshop on this device.</p>
+          <h2 className="text-xs font-medium text-[#161819]">Session</h2>
+          <p className="text-xs text-[#848682] mt-0.5">Sign out of Avorria Workshop on this device.</p>
         </div>
         <button
           type="button"
           onClick={onSignOut}
-          className="min-h-[42px] px-4 border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-xs uppercase tracking-wider text-rose-200 cursor-pointer"
+          className="min-h-[40px] px-4 rounded-full border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/15 text-xs text-rose-700 cursor-pointer"
         >
           Sign Out
         </button>

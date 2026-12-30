@@ -199,18 +199,18 @@ export function ItemDrawer({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-stretch sm:justify-end">
-      <div className="fixed inset-0 bg-black/75" onClick={onClose} />
+      <div className="fixed inset-0 bg-black/35 backdrop-blur-[1px]" onClick={onClose} />
       <form
         onSubmit={handleSubmit}
-        className="relative z-10 w-full sm:max-w-2xl bg-[#202324] border-t sm:border-t-0 sm:border-l border-[#292C2D] rounded-t-lg sm:rounded-none max-h-[92vh] sm:max-h-none sm:h-full flex flex-col pb-[env(safe-area-inset-bottom)]"
+        className="relative z-10 w-full sm:max-w-2xl bg-[#F8F8F6] border-t sm:border-t-0 sm:border-l border-[#DEDEDA] rounded-t-2xl sm:rounded-none max-h-[92vh] sm:max-h-none sm:h-full flex flex-col shadow-xl pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#292C2D] bg-[#161819] shrink-0">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#161819]/[0.06] shrink-0">
           <div>
-            <h2 className="text-sm font-semibold tracking-wide uppercase text-[#F4F4F0]">
+            <h2 className="text-sm font-medium text-[#161819]">
               {item ? 'Edit Item' : 'Quick Add Item'}
             </h2>
             {item && (
-              <p className="text-[11px] text-[#F4F4F0]/50 mt-0.5">
+              <p className="text-[11px] text-[#848682] mt-0.5">
                 Updated {new Date(item.updated_at).toLocaleDateString('en-GB')}
               </p>
             )}
@@ -218,23 +218,23 @@ export function ItemDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 flex items-center justify-center text-[#F4F4F0]/60 hover:text-[#F4F4F0] cursor-pointer"
+            className="w-8 h-8 rounded-full bg-[#F0F0ED] flex items-center justify-center text-[#5C5E5B] cursor-pointer"
             aria-label="Close"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {error && (
-            <div className="border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-800">
               {error}
             </div>
           )}
 
           <div className="space-y-3.5">
             <div>
-              <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+              <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                 Item Name *
               </label>
               <input
@@ -243,19 +243,19 @@ export function ItemDrawer({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Digital Torque Wrench"
-                className="w-full min-h-[44px] bg-[#161819] border border-[#292C2D] px-3 py-2 text-sm text-[#F4F4F0] focus:outline-none focus:border-[#89917A]"
+                className="w-full min-h-[44px] av-input px-3 text-sm"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+                <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                   Category *
                 </label>
                 <select
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
-                  className="w-full min-h-[44px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                  className="w-full min-h-[44px] av-input px-3 text-sm"
                 >
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -266,13 +266,13 @@ export function ItemDrawer({
               </div>
 
               <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+                <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                   Workshop Zone
                 </label>
                 <select
                   value={zoneId}
                   onChange={(e) => setZoneId(e.target.value)}
-                  className="w-full min-h-[44px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                  className="w-full min-h-[44px] av-input px-3 text-sm"
                 >
                   <option value="">Unassigned</option>
                   {zones.map((z) => (
@@ -284,9 +284,8 @@ export function ItemDrawer({
               </div>
             </div>
 
-            {/* Segmented Priority Control */}
             <div>
-              <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+              <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                 Priority
               </label>
               <div className="grid grid-cols-3 gap-2">
@@ -295,10 +294,10 @@ export function ItemDrawer({
                     key={p}
                     type="button"
                     onClick={() => setPriority(p)}
-                    className={`min-h-[42px] border text-xs uppercase tracking-wider font-medium cursor-pointer ${
+                    className={`min-h-[40px] rounded-full border text-xs capitalize font-medium cursor-pointer ${
                       priority === p
-                        ? 'border-[#89917A] bg-[#89917A]/20 text-[#F4F4F0]'
-                        : 'border-[#292C2D] bg-[#161819] text-[#F4F4F0]/60'
+                        ? 'border-[#161819] bg-[#161819] text-white'
+                        : 'border-[#DEDEDA] bg-white text-[#5C5E5B]'
                     }`}
                   >
                     {p}
@@ -308,48 +307,47 @@ export function ItemDrawer({
             </div>
           </div>
 
-          {/* Quantities & Status */}
-          <div className="border border-[#292C2D] bg-[#161819] p-4 space-y-3">
-            <div className="text-[11px] uppercase tracking-wider text-[#89917A]">
+          <div className="av-card-muted p-4 space-y-3">
+            <div className="text-[11px] uppercase tracking-wider text-[#5C5E5B]">
               Quantities &amp; Status
             </div>
             <div className="grid grid-cols-4 gap-2">
               <div>
-                <label className="block text-[10px] uppercase text-[#F4F4F0]/55 mb-1">Req</label>
+                <label className="block text-[10px] uppercase text-[#848682] mb-1">Req</label>
                 <input
                   type="number"
                   inputMode="numeric"
                   min={0}
                   value={requiredQty}
                   onChange={(e) => handleQtyChange(Number(e.target.value), ownedQty, orderedQty)}
-                  className="w-full min-h-[42px] bg-[#202324] border border-[#292C2D] px-2 text-center text-sm tabular-nums text-[#F4F4F0]"
+                  className="w-full min-h-[42px] av-input px-2 text-center text-sm tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-[10px] uppercase text-[#F4F4F0]/55 mb-1">Owned</label>
+                <label className="block text-[10px] uppercase text-[#848682] mb-1">Owned</label>
                 <input
                   type="number"
                   inputMode="numeric"
                   min={0}
                   value={ownedQty}
                   onChange={(e) => handleQtyChange(requiredQty, Number(e.target.value), orderedQty)}
-                  className="w-full min-h-[42px] bg-[#202324] border border-[#292C2D] px-2 text-center text-sm tabular-nums text-[#F4F4F0]"
+                  className="w-full min-h-[42px] av-input px-2 text-center text-sm tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-[10px] uppercase text-[#F4F4F0]/55 mb-1">Ord</label>
+                <label className="block text-[10px] uppercase text-[#848682] mb-1">Ord</label>
                 <input
                   type="number"
                   inputMode="numeric"
                   min={0}
                   value={orderedQty}
                   onChange={(e) => handleQtyChange(requiredQty, ownedQty, Number(e.target.value))}
-                  className="w-full min-h-[42px] bg-[#202324] border border-[#292C2D] px-2 text-center text-sm tabular-nums text-[#F4F4F0]"
+                  className="w-full min-h-[42px] av-input px-2 text-center text-sm tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-[10px] uppercase text-[#F4F4F0]/55 mb-1">Out</label>
-                <div className="w-full min-h-[42px] bg-[#202324]/60 border border-[#292C2D] flex items-center justify-center text-sm tabular-nums text-[#89917A] font-semibold">
+                <label className="block text-[10px] uppercase text-[#848682] mb-1">Out</label>
+                <div className="w-full min-h-[42px] bg-white/70 border border-[#DEDEDA] rounded-xl flex items-center justify-center text-sm tabular-nums text-[#4b523f] font-semibold">
                   {liveOutstanding}
                 </div>
               </div>
@@ -357,11 +355,11 @@ export function ItemDrawer({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[10px] uppercase text-[#F4F4F0]/55 mb-1">Status</label>
+                <label className="block text-[10px] uppercase text-[#848682] mb-1">Status</label>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as ItemStatus)}
-                  className="w-full min-h-[42px] bg-[#202324] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                  className="w-full min-h-[42px] av-input px-3 text-sm"
                 >
                   <option value="not_acquired">Not acquired</option>
                   <option value="partially_acquired">Partially acquired</option>
@@ -371,7 +369,7 @@ export function ItemDrawer({
                 </select>
               </div>
               <div>
-                <label className="block text-[10px] uppercase text-[#F4F4F0]/55 mb-1">
+                <label className="block text-[10px] uppercase text-[#848682] mb-1">
                   Est. Unit Price (£)
                 </label>
                 <input
@@ -381,17 +379,16 @@ export function ItemDrawer({
                   min="0"
                   value={estimatedPrice}
                   onChange={(e) => setEstimatedPrice(e.target.value)}
-                  className="w-full min-h-[42px] bg-[#202324] border border-[#292C2D] px-3 text-sm tabular-nums text-[#F4F4F0]"
+                  className="w-full min-h-[42px] av-input px-3 text-sm tabular-nums"
                 />
               </div>
             </div>
           </div>
 
-          {/* Progressive Disclosure for Full Details */}
           <button
             type="button"
             onClick={() => setShowAdvanced((s) => !s)}
-            className="w-full flex items-center justify-between px-3.5 py-2.5 border border-[#292C2D] bg-[#161819] text-xs uppercase tracking-wider text-[#F4F4F0]/80 cursor-pointer"
+            className="w-full flex items-center justify-between px-4 py-2.5 av-card-muted text-xs text-[#5C5E5B] cursor-pointer"
           >
             <span>Manufacturer, Supplier, Storage &amp; Notes</span>
             {showAdvanced ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -401,7 +398,7 @@ export function ItemDrawer({
             <div className="space-y-3.5 pt-1">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+                  <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                     Manufacturer / Brand
                   </label>
                   <input
@@ -409,11 +406,11 @@ export function ItemDrawer({
                     value={manufacturer}
                     onChange={(e) => setManufacturer(e.target.value)}
                     placeholder="e.g. Park Tool"
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+                  <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                     Model / SKU
                   </label>
                   <input
@@ -421,22 +418,22 @@ export function ItemDrawer({
                     value={modelSku}
                     onChange={(e) => setModelSku(e.target.value)}
                     placeholder="e.g. TS-2.3"
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+                  <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                     Subcategory
                   </label>
                   <input
                     type="text"
                     value={subcategory}
                     onChange={(e) => setSubcategory(e.target.value)}
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+                  <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                     Storage Location
                   </label>
                   <input
@@ -444,11 +441,11 @@ export function ItemDrawer({
                     value={storageLocation}
                     onChange={(e) => setStorageLocation(e.target.value)}
                     placeholder="e.g. Drawer 1"
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+                  <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                     Actual Unit Price (£)
                   </label>
                   <input
@@ -458,28 +455,28 @@ export function ItemDrawer({
                     min="0"
                     value={actualPrice}
                     onChange={(e) => setActualPrice(e.target.value)}
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm tabular-nums text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+                  <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                     Purchase Date
                   </label>
                   <input
                     type="date"
                     value={purchaseDate}
                     onChange={(e) => setPurchaseDate(e.target.value)}
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+                  <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                     Supplier
                   </label>
                   <select
                     value={supplierId}
                     onChange={(e) => setSupplierId(e.target.value)}
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   >
                     <option value="">Unassigned</option>
                     {suppliers.map((s) => (
@@ -490,7 +487,7 @@ export function ItemDrawer({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+                  <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                     Product URL
                   </label>
                   <input
@@ -498,37 +495,37 @@ export function ItemDrawer({
                     value={supplierUrl}
                     onChange={(e) => setSupplierUrl(e.target.value)}
                     placeholder="https://..."
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+                <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                   Description
                 </label>
                 <textarea
                   rows={2}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full bg-[#161819] border border-[#292C2D] px-3 py-2 text-sm text-[#F4F4F0]"
+                  className="w-full av-input px-3 py-2 text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+                <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                   Notes
                 </label>
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full bg-[#161819] border border-[#292C2D] px-3 py-2 text-sm text-[#F4F4F0]"
+                  className="w-full av-input px-3 py-2 text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-1">
+                <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
                   Image URL (Optional)
                 </label>
                 <input
@@ -536,26 +533,26 @@ export function ItemDrawer({
                   value={imageUrl}
                   onChange={(e) => setImageUrl(e.target.value)}
                   placeholder="https://..."
-                  className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                  className="w-full min-h-[42px] av-input px-3 text-sm"
                 />
               </div>
 
               <div className="flex flex-wrap items-center gap-5 pt-1">
-                <label className="inline-flex items-center gap-2 text-xs text-[#F4F4F0]/80 min-h-[36px] cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-xs text-[#5C5E5B] min-h-[36px] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={isConsumable}
                     onChange={(e) => setIsConsumable(e.target.checked)}
-                    className="w-4 h-4 accent-[#89917A]"
+                    className="w-4 h-4 accent-[#161819]"
                   />
                   Consumable
                 </label>
-                <label className="inline-flex items-center gap-2 text-xs text-[#F4F4F0]/80 min-h-[36px] cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-xs text-[#5C5E5B] min-h-[36px] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={isSpecialist}
                     onChange={(e) => setIsSpecialist(e.target.checked)}
-                    className="w-4 h-4 accent-[#89917A]"
+                    className="w-4 h-4 accent-[#161819]"
                   />
                   Specialist Equipment
                 </label>
@@ -564,23 +561,23 @@ export function ItemDrawer({
           )}
 
           {itemPurchases.length > 0 && (
-            <div className="border-t border-[#292C2D] pt-3">
-              <div className="text-[11px] uppercase tracking-wider text-[#F4F4F0]/60 mb-2">
+            <div className="border-t border-[#161819]/[0.06] pt-3">
+              <div className="text-[11px] uppercase tracking-wider text-[#848682] mb-2">
                 Purchase History ({itemPurchases.length})
               </div>
               <div className="space-y-1.5">
                 {itemPurchases.map((p) => (
                   <div
                     key={p.id}
-                    className="flex items-center justify-between text-xs bg-[#161819] border border-[#292C2D] px-3 py-2"
+                    className="flex items-center justify-between text-xs av-card-muted px-3 py-2"
                   >
                     <div>
-                      <span className="text-[#F4F4F0] font-medium tabular-nums">
+                      <span className="text-[#161819] font-medium tabular-nums">
                         {p.received_qty}/{p.quantity}
                       </span>{' '}
-                      <span className="text-[#F4F4F0]/60">@ {formatGBP(Number(p.unit_price))}</span>
+                      <span className="text-[#848682]">@ {formatGBP(Number(p.unit_price))}</span>
                     </div>
-                    <div className="text-[#F4F4F0]/60">
+                    <div className="text-[#848682]">
                       {p.purchase_status} &middot; {p.purchase_date}
                     </div>
                   </div>
@@ -590,19 +587,18 @@ export function ItemDrawer({
           )}
         </div>
 
-        {/* Sticky Footer Actions */}
-        <div className="flex items-center gap-3 px-5 py-3.5 border-t border-[#292C2D] bg-[#161819] shrink-0">
+        <div className="flex items-center gap-3 px-5 py-3.5 border-t border-[#161819]/[0.06] bg-[#F0F0ED] shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 sm:flex-none min-h-[44px] px-4 border border-[#292C2D] text-xs uppercase tracking-wider text-[#F4F4F0]/75 cursor-pointer"
+            className="flex-1 sm:flex-none min-h-[44px] px-5 av-btn-secondary text-xs cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving || !isOnline}
-            className="flex-1 sm:flex-none min-h-[44px] px-6 bg-[#89917A] hover:bg-[#97a087] disabled:opacity-50 text-[#161819] text-xs font-semibold uppercase tracking-wider cursor-pointer"
+            className="flex-1 sm:flex-none min-h-[44px] px-6 av-btn-primary text-xs cursor-pointer"
           >
             {saving ? 'Saving…' : item ? 'Save Changes' : 'Save Item'}
           </button>

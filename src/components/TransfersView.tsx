@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Check, History, Plus, Truck, X } from 'lucide-react';
 import { OWNER_EMAIL } from '../lib/supabase';
 import type {
@@ -23,6 +23,7 @@ interface TransfersViewProps {
   movements: FitoutMovementHistory[];
   presetSourceLocationId?: string | null;
   presetAssetId?: string | null;
+  openCreateSignal?: number;
   onCreateTransfer: (payload: {
     source_location_id: string;
     destination_location_id: string;
@@ -48,6 +49,7 @@ export function TransfersView({
   movements,
   presetSourceLocationId,
   presetAssetId,
+  openCreateSignal = 0,
   onCreateTransfer,
   onExecuteTransfer,
 }: TransfersViewProps) {
@@ -72,6 +74,14 @@ export function TransfersView({
   const [itemQtyToAdd, setItemQtyToAdd] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (openCreateSignal > 0) {
+      setFormError(null);
+      setLines([]);
+      setModalOpen(true);
+    }
+  }, [openCreateSignal]);
 
   const locMap = useMemo(() => new Map(locations.map((l) => [l.id, l])), [locations]);
   const assetMap = useMemo(() => new Map(assets.map((a) => [a.id, a])), [assets]);
@@ -154,12 +164,10 @@ export function TransfersView({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#292C2D] pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
-          <h1 className="text-lg sm:text-xl font-semibold text-[#F4F4F0] tracking-tight">
-            Transfers &amp; Movements
-          </h1>
-          <p className="text-xs text-[#F4F4F0]/55 mt-0.5">
+          <h1 className="text-2xl av-heading">Transfers &amp; Movements</h1>
+          <p className="text-xs text-[#848682] mt-0.5">
             Move assets &amp; bulk stock between warehouses, vans, and storage areas.
           </p>
         </div>
@@ -171,7 +179,7 @@ export function TransfersView({
             setLines([]);
             setModalOpen(true);
           }}
-          className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 bg-[#89917A] hover:bg-[#97a087] text-[#161819] text-xs font-semibold uppercase tracking-wider cursor-pointer"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 av-btn-primary text-xs cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           New Transfer
@@ -179,14 +187,12 @@ export function TransfersView({
       </div>
 
       {/* Tabs */}
-      <div className="grid grid-cols-2 gap-2 max-w-sm">
+      <div className="inline-flex p-1 rounded-full bg-[#F0F0ED] border border-[#161819]/[0.06]">
         <button
           type="button"
           onClick={() => setTab('transfers')}
-          className={`min-h-[40px] border text-xs uppercase tracking-wider font-medium cursor-pointer ${
-            tab === 'transfers'
-              ? 'border-[#89917A] bg-[#202324] text-[#F4F4F0]'
-              : 'border-[#292C2D] bg-[#161819] text-[#F4F4F0]/60'
+          className={`px-4 py-1.5 rounded-full text-xs cursor-pointer ${
+            tab === 'transfers' ? 'bg-[#161819] text-white' : 'text-[#5C5E5B]'
           }`}
         >
           Transfers ({transfers.length})
@@ -194,20 +200,18 @@ export function TransfersView({
         <button
           type="button"
           onClick={() => setTab('history')}
-          className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] border text-xs uppercase tracking-wider font-medium cursor-pointer ${
-            tab === 'history'
-              ? 'border-[#89917A] bg-[#202324] text-[#F4F4F0]'
-              : 'border-[#292C2D] bg-[#161819] text-[#F4F4F0]/60'
+          className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs cursor-pointer ${
+            tab === 'history' ? 'bg-[#161819] text-white' : 'text-[#5C5E5B]'
           }`}
         >
           <History className="w-3.5 h-3.5" />
-          History ({movements.length})
+          Movement History ({movements.length})
         </button>
       </div>
 
       {tab === 'transfers' ? (
         transfers.length === 0 ? (
-          <div className="border border-[#292C2D] bg-[#202324] p-8 text-center text-xs text-[#F4F4F0]/55">
+          <div className="av-card p-8 text-center text-xs text-[#848682]">
             No transfers recorded yet. Tap &ldquo;New Transfer&rdquo; to move equipment or stock.
           </div>
         ) : (
@@ -217,53 +221,53 @@ export function TransfersView({
               const src = locMap.get(t.source_location_id);
               const dst = locMap.get(t.destination_location_id);
               return (
-                <div key={t.id} className="border border-[#292C2D] bg-[#202324] p-4 space-y-3">
+                <div key={t.id} className="av-card p-5 space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <div className="text-xs font-mono text-[#89917A]">{t.transfer_ref}</div>
-                      <div className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-[#F4F4F0] mt-0.5">
+                      <div className="text-[11px] font-mono text-[#848682]">{t.transfer_ref}</div>
+                      <div className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-[#161819] mt-0.5">
                         <span>{src?.name ?? 'Unknown'}</span>
                         <ArrowRight className="w-3.5 h-3.5 text-[#89917A]" />
                         <span>{dst?.name ?? 'Unknown'}</span>
                       </div>
-                      <div className="text-[11px] text-[#F4F4F0]/50 mt-0.5">
+                      <div className="text-[11px] text-[#848682] mt-0.5">
                         {t.carried_out_by ?? '—'} &middot; {new Date(t.created_at).toLocaleString('en-GB')}
                       </div>
                     </div>
                     <TransferStatusBadge status={t.status} />
                   </div>
 
-                  <div className="border-t border-[#292C2D] pt-2.5 space-y-1 text-xs">
+                  <div className="border-t border-[#161819]/[0.06] pt-2.5 space-y-1 text-xs">
                     {tLines.map((l) => {
                       const a = l.asset_id ? assetMap.get(l.asset_id) : undefined;
                       const it = l.item_id ? itemMap.get(l.item_id) : undefined;
                       return (
-                        <div key={l.id} className="flex justify-between text-[#F4F4F0]/80">
+                        <div key={l.id} className="flex justify-between text-[#161819]">
                           <span>
                             {a ? `${a.name} (${a.asset_tag})` : it ? it.name : 'Line item'}
                           </span>
-                          <span className="tabular-nums text-[#89917A]">×{l.quantity}</span>
+                          <span className="tabular-nums text-[#4b523f] font-medium">×{l.quantity}</span>
                         </div>
                       );
                     })}
                   </div>
 
                   {(t.status === 'draft' || t.status === 'in_transit') && (
-                    <div className="flex flex-wrap gap-2 pt-2 border-t border-[#292C2D]">
+                    <div className="flex flex-wrap gap-2 pt-2 border-t border-[#161819]/[0.06]">
                       {t.status === 'draft' && (
                         <button
                           type="button"
                           onClick={() => void onExecuteTransfer(t.id, 'in_transit')}
-                          className="inline-flex items-center gap-1.5 min-h-[38px] px-3 border border-[#292C2D] bg-[#161819] text-xs text-[#F4F4F0] cursor-pointer"
+                          className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 av-btn-secondary text-xs cursor-pointer"
                         >
-                          <Truck className="w-3.5 h-3.5 text-amber-300" />
+                          <Truck className="w-3.5 h-3.5 text-amber-600" />
                           Mark In Transit
                         </button>
                       )}
                       <button
                         type="button"
                         onClick={() => void onExecuteTransfer(t.id, 'completed')}
-                        className="inline-flex items-center gap-1.5 min-h-[38px] px-3 bg-[#89917A] text-[#161819] text-xs font-semibold uppercase cursor-pointer"
+                        className="inline-flex items-center gap-1.5 min-h-[38px] px-4 av-btn-primary text-xs cursor-pointer"
                       >
                         <Check className="w-3.5 h-3.5" />
                         Complete Transfer
@@ -271,7 +275,7 @@ export function TransfersView({
                       <button
                         type="button"
                         onClick={() => void onExecuteTransfer(t.id, 'cancelled')}
-                        className="min-h-[38px] px-3 border border-[#292C2D] text-xs text-rose-300 cursor-pointer"
+                        className="min-h-[38px] px-3.5 rounded-full border border-rose-500/30 bg-rose-500/10 text-xs text-rose-700 cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -283,29 +287,29 @@ export function TransfersView({
           </div>
         )
       ) : (
-        <div className="border border-[#292C2D] bg-[#202324] divide-y divide-[#292C2D]">
+        <div className="av-card divide-y divide-[#161819]/[0.06]">
           {movements.length === 0 ? (
-            <div className="p-6 text-center text-xs text-[#F4F4F0]/55">No movement history recorded yet.</div>
+            <div className="p-6 text-center text-xs text-[#848682]">No movement history recorded yet.</div>
           ) : (
             movements.map((m) => {
               const a = m.asset_id ? assetMap.get(m.asset_id) : undefined;
               const it = m.item_id ? itemMap.get(m.item_id) : undefined;
               return (
-                <div key={m.id} className="p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 text-xs">
+                <div key={m.id} className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 text-xs">
                   <div>
-                    <div className="font-medium text-[#F4F4F0]">
+                    <div className="font-medium text-[#161819]">
                       {a ? `${a.name} (${a.asset_tag})` : it ? it.name : 'Item'} &middot; Qty {m.quantity}
                     </div>
-                    <div className="text-[#F4F4F0]/60">
+                    <div className="text-[#5C5E5B]">
                       {m.source_location_id ? locMap.get(m.source_location_id)?.name : '—'} →{' '}
                       {m.destination_location_id ? locMap.get(m.destination_location_id)?.name : '—'}
                     </div>
-                    <div className="text-[11px] text-[#F4F4F0]/45">
+                    <div className="text-[11px] text-[#848682]">
                       {m.transfer_ref ?? m.movement_type} &middot; {m.responsible_person ?? '—'}
                       {m.notes ? ` · ${m.notes}` : ''}
                     </div>
                   </div>
-                  <div className="text-[11px] text-[#F4F4F0]/45 tabular-nums shrink-0">
+                  <div className="text-[11px] text-[#848682] tabular-nums shrink-0">
                     {new Date(m.occurred_at).toLocaleString('en-GB')}
                   </div>
                 </div>
@@ -318,34 +322,32 @@ export function TransfersView({
       {/* New Transfer Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
-          <div className="fixed inset-0 bg-black/75" onClick={() => setModalOpen(false)} />
-          <div className="relative z-10 w-full sm:max-w-xl bg-[#202324] border-t sm:border border-[#292C2D] rounded-t-lg sm:rounded-none max-h-[92vh] flex flex-col pb-[env(safe-area-inset-bottom)]">
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#292C2D] bg-[#161819]">
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-[#F4F4F0]">
-                New Asset / Stock Transfer
-              </h2>
-              <button type="button" onClick={() => setModalOpen(false)} className="p-1 text-[#F4F4F0]/60">
-                <X className="w-5 h-5" />
+          <div className="fixed inset-0 bg-black/35 backdrop-blur-[1px]" onClick={() => setModalOpen(false)} />
+          <div className="relative z-10 w-full sm:max-w-xl bg-[#F8F8F6] border border-[#DEDEDA] rounded-t-2xl sm:rounded-2xl max-h-[92vh] flex flex-col shadow-xl pb-[env(safe-area-inset-bottom)]">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#161819]/[0.06]">
+              <h2 className="text-sm font-medium text-[#161819]">New Asset / Stock Transfer</h2>
+              <button type="button" onClick={() => setModalOpen(false)} className="w-8 h-8 rounded-full bg-[#F0F0ED] flex items-center justify-center text-[#5C5E5B]">
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="p-5 space-y-4 overflow-y-auto">
               {formError && (
-                <div className="border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+                <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-800">
                   {formError}
                 </div>
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] uppercase text-[#F4F4F0]/60 mb-1">Source Location</label>
+                  <label className="block text-[11px] uppercase text-[#848682] mb-1">Source Location</label>
                   <select
                     value={sourceLocId}
                     onChange={(e) => {
                       setSourceLocId(e.target.value);
                       setLines([]);
                     }}
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   >
                     {locations.map((l) => (
                       <option key={l.id} value={l.id}>
@@ -356,11 +358,11 @@ export function TransfersView({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] uppercase text-[#F4F4F0]/60 mb-1">Destination Location</label>
+                  <label className="block text-[11px] uppercase text-[#848682] mb-1">Destination Location</label>
                   <select
                     value={destLocId}
                     onChange={(e) => setDestLocId(e.target.value)}
-                    className="w-full min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                    className="w-full min-h-[42px] av-input px-3 text-sm"
                   >
                     {locations.map((l) => (
                       <option key={l.id} value={l.id}>
@@ -371,16 +373,15 @@ export function TransfersView({
                 </div>
               </div>
 
-              {/* Add Individual Asset */}
-              <div className="border border-[#292C2D] bg-[#161819] p-3.5 space-y-2.5">
-                <div className="text-[11px] uppercase tracking-wider text-[#89917A]">
+              <div className="av-card-muted p-3.5 space-y-2.5">
+                <div className="text-[11px] uppercase tracking-wider text-[#5C5E5B]">
                   Add Individual Asset from Source
                 </div>
                 <div className="flex gap-2">
                   <select
                     value={selectedAssetToAdd}
                     onChange={(e) => setSelectedAssetToAdd(e.target.value)}
-                    className="flex-1 min-h-[40px] bg-[#202324] border border-[#292C2D] px-2.5 text-xs text-[#F4F4F0]"
+                    className="flex-1 min-h-[40px] av-input px-2.5 text-xs"
                   >
                     <option value="">Select asset at source…</option>
                     {sourceAssets.map((a) => (
@@ -392,23 +393,22 @@ export function TransfersView({
                   <button
                     type="button"
                     onClick={addAssetLine}
-                    className="min-h-[40px] px-3 bg-[#89917A] text-[#161819] text-xs font-semibold uppercase cursor-pointer"
+                    className="min-h-[40px] px-4 av-btn-primary text-xs cursor-pointer"
                   >
                     Add
                   </button>
                 </div>
               </div>
 
-              {/* Add Bulk Stock */}
-              <div className="border border-[#292C2D] bg-[#161819] p-3.5 space-y-2.5">
-                <div className="text-[11px] uppercase tracking-wider text-[#89917A]">
+              <div className="av-card-muted p-3.5 space-y-2.5">
+                <div className="text-[11px] uppercase tracking-wider text-[#5C5E5B]">
                   Add Bulk Stock from Source
                 </div>
                 <div className="flex gap-2">
                   <select
                     value={selectedItemToAdd}
                     onChange={(e) => setSelectedItemToAdd(e.target.value)}
-                    className="flex-1 min-h-[40px] bg-[#202324] border border-[#292C2D] px-2.5 text-xs text-[#F4F4F0]"
+                    className="flex-1 min-h-[40px] av-input px-2.5 text-xs"
                   >
                     <option value="">Select stock item at source…</option>
                     {sourceStock.map((s) => {
@@ -426,33 +426,32 @@ export function TransfersView({
                     min={1}
                     value={itemQtyToAdd}
                     onChange={(e) => setItemQtyToAdd(Math.max(1, Number(e.target.value)))}
-                    className="w-16 min-h-[40px] bg-[#202324] border border-[#292C2D] px-2 text-center text-xs tabular-nums"
+                    className="w-16 min-h-[40px] av-input px-2 text-center text-xs tabular-nums"
                   />
                   <button
                     type="button"
                     onClick={addItemLine}
-                    className="min-h-[40px] px-3 bg-[#89917A] text-[#161819] text-xs font-semibold uppercase cursor-pointer"
+                    className="min-h-[40px] px-4 av-btn-primary text-xs cursor-pointer"
                   >
                     Add
                   </button>
                 </div>
               </div>
 
-              {/* Selected Lines */}
               {lines.length > 0 && (
-                <div className="border border-[#292C2D] bg-[#161819] divide-y divide-[#292C2D]">
+                <div className="av-card-muted divide-y divide-[#161819]/[0.06]">
                   {lines.map((l, idx) => {
                     const a = l.asset_id ? assetMap.get(l.asset_id) : undefined;
                     const it = l.item_id ? itemMap.get(l.item_id) : undefined;
                     return (
-                      <div key={idx} className="px-3 py-2 flex items-center justify-between text-xs">
-                        <span>
+                      <div key={idx} className="px-3.5 py-2.5 flex items-center justify-between text-xs">
+                        <span className="text-[#161819]">
                           {a ? `${a.name} (${a.asset_tag})` : it ? `${it.name} (×${l.quantity})` : ''}
                         </span>
                         <button
                           type="button"
                           onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}
-                          className="text-rose-300 text-[11px] cursor-pointer"
+                          className="text-rose-600 text-[11px] cursor-pointer"
                         >
                           Remove
                         </button>
@@ -468,24 +467,24 @@ export function TransfersView({
                   value={carriedBy}
                   onChange={(e) => setCarriedBy(e.target.value)}
                   placeholder="Carried out by"
-                  className="min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                  className="min-h-[42px] av-input px-3 text-sm"
                 />
                 <input
                   type="text"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Transfer notes"
-                  className="min-h-[42px] bg-[#161819] border border-[#292C2D] px-3 text-sm text-[#F4F4F0]"
+                  className="min-h-[42px] av-input px-3 text-sm"
                 />
               </div>
             </div>
 
-            <div className="flex gap-2.5 px-5 py-3.5 border-t border-[#292C2D] bg-[#161819]">
+            <div className="flex gap-2.5 px-5 py-3.5 border-t border-[#161819]/[0.06] bg-[#F0F0ED]">
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleSubmit(false)}
-                className="flex-1 min-h-[44px] border border-[#292C2D] text-xs uppercase tracking-wider text-[#F4F4F0] cursor-pointer"
+                className="flex-1 min-h-[44px] av-btn-secondary text-xs cursor-pointer"
               >
                 Save Draft
               </button>
@@ -493,7 +492,7 @@ export function TransfersView({
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleSubmit(true)}
-                className="flex-1 min-h-[44px] bg-[#89917A] text-[#161819] text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                className="flex-1 min-h-[44px] av-btn-primary text-xs cursor-pointer"
               >
                 {submitting ? 'Processing…' : 'Complete Now'}
               </button>

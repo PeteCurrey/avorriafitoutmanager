@@ -1,256 +1,370 @@
-import { AlertTriangle, ArrowRight, CheckCircle2, Plus, ShoppingBag, ShoppingCart } from 'lucide-react';
+import { useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowLeftRight,
+  ArrowRight,
+  CheckCircle2,
+  MapPin,
+  Plus,
+  Search,
+  ShoppingCart,
+  Truck,
+  Warehouse,
+} from 'lucide-react';
 import type { DashboardMetrics, OperationalAlert } from '../hooks/useFitoutData';
 import {
   calcOutstanding,
   formatGBP,
+  type FitoutAsset,
   type FitoutItem,
-  type FitoutTask,
-  type FitoutZone,
+  type FitoutLocation,
+  type FitoutLocationStock,
+  type FitoutVehicle,
 } from '../types/fitout';
-import { PriorityBadge, StatusBadge, TaskStatusBadge } from './Badges';
+import { StatusBadge, VehicleStatusBadge } from './Badges';
 import type { NavSection } from './Sidebar';
 
 interface DashboardViewProps {
   metrics: DashboardMetrics;
   alerts: OperationalAlert[];
   items: FitoutItem[];
-  tasks: FitoutTask[];
-  zones: FitoutZone[];
+  assets: FitoutAsset[];
+  locations: FitoutLocation[];
+  vehicles: FitoutVehicle[];
+  locationStock: FitoutLocationStock[];
   onNavigate: (section: NavSection) => void;
   onAddItem: () => void;
+  onAddAsset: () => void;
+  onNewTransfer: () => void;
   onAddPurchase: (itemId?: string) => void;
   onEditItem: (item: FitoutItem) => void;
-  onToggleTask: (task: FitoutTask) => void;
+  onSelectLocation: (locId: string) => void;
+  onQuickSearch: (query: string) => void;
 }
 
 export function DashboardView({
   metrics,
   alerts,
   items,
-  tasks,
-  zones,
+  assets,
+  locations,
+  vehicles,
+  locationStock,
   onNavigate,
   onAddItem,
+  onAddAsset,
+  onNewTransfer,
   onAddPurchase,
   onEditItem,
-  onToggleTask,
+  onSelectLocation,
+  onQuickSearch,
 }: DashboardViewProps) {
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const todayFormatted = new Intl.DateTimeFormat('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(new Date());
+
+  const vehicleLocIds = new Set(vehicles.map((v) => v.location_id));
+  const assetsInVehicles = assets.filter((a) => {
+    if (!a.current_location_id) return false;
+    const loc = locations.find((l) => l.id === a.current_location_id);
+    return (
+      vehicleLocIds.has(a.current_location_id) ||
+      (loc?.parent_location_id ? vehicleLocIds.has(loc.parent_location_id) : false)
+    );
+  }).length;
+
+  const awaitingAcquisition = items.filter(
+    (i) => i.status !== 'not_required' && calcOutstanding(i) > 0
+  ).length;
+  const openTasksCount = Math.max(0, metrics.tasksTotal - metrics.tasksCompleted);
+
+  const topLocations = locations.filter((l) => !l.parent_location_id && l.status === 'active').slice(0, 6);
+  const vehicleByLocId = new Map(vehicles.map((v) => [v.location_id, v]));
+
+  const getScopeIds = (rootId: string): string[] => {
+    const children = locations.filter((l) => l.parent_location_id === rootId).map((l) => l.id);
+    return [rootId, ...children];
+  };
+
   const essentialOutstanding = items
     .filter((i) => i.status !== 'not_required' && i.priority === 'essential' && calcOutstanding(i) > 0)
-    .slice(0, 6);
+    .slice(0, 5);
 
   const recentlyUpdated = [...items]
     .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
-    .slice(0, 6);
+    .slice(0, 5);
 
-  const upcomingTasks = tasks.filter((t) => t.status !== 'completed').slice(0, 6);
-  const zoneMap = new Map(zones.map((z) => [z.id, z]));
-  const itemsStillRequired = metrics.itemsNotAcquired + metrics.itemsPartiallyOwned;
-  const openTasksCount = Math.max(0, metrics.tasksTotal - metrics.tasksCompleted);
-
-  const budgetPct =
-    metrics.estimatedTotalBudget > 0
-      ? Math.min(100, Math.round((metrics.actualExpenditure / metrics.estimatedTotalBudget) * 100))
-      : 0;
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!searchQuery.trim()) return;
+    onQuickSearch(searchQuery.trim());
+  };
 
   return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#292C2D] pb-4">
+    <div className="space-y-6">
+      {/* Welcome & Quick Actions Header (matching Avorria Admin reference) */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <div className="text-[11px] uppercase tracking-[0.18em] text-[#89917A]">
-            Sprinter L3H2 &middot; Mobile Workshop
-          </div>
-          <h1 className="text-lg sm:text-xl font-semibold text-[#F4F4F0] tracking-tight mt-0.5">
-            Workshop Readiness
-          </h1>
+          <h1 className="text-2xl sm:text-[28px] av-heading leading-tight">Hello, Peter</h1>
+          <p className="text-xs text-[#848682] mt-0.5">{todayFormatted}</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <form onSubmit={handleSearchSubmit} className="relative flex-1 sm:flex-none sm:w-64">
+            <Search className="w-3.5 h-3.5 text-[#848682] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search tools, assets…"
+              className="w-full min-h-[40px] bg-[#F8F8F6] border border-[#161819]/[0.08] rounded-full pl-9 pr-4 text-xs text-[#161819] placeholder:text-[#848682] focus:outline-none focus:bg-white focus:border-[#161819]/25"
+            />
+          </form>
+
+          <button
+            type="button"
+            onClick={onAddAsset}
+            className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 av-btn-primary text-xs cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Asset</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onNewTransfer}
+            className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 av-btn-secondary text-xs cursor-pointer"
+          >
+            <ArrowLeftRight className="w-3.5 h-3.5" />
+            <span>New Transfer</span>
+          </button>
         </div>
       </div>
 
-      {/* Prominent Mobile-First Quick Actions (2x2 on mobile, 4-col on desktop) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-        <button
-          type="button"
-          onClick={onAddItem}
-          className="flex items-center justify-center gap-2 min-h-[46px] px-3 py-2.5 bg-[#89917A] active:bg-[#7b836d] hover:bg-[#97a087] text-[#161819] text-xs font-semibold uppercase tracking-wider cursor-pointer"
-        >
-          <Plus className="w-4 h-4 shrink-0" />
-          <span>Add Item</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigate('shopping')}
-          className="flex items-center justify-center gap-2 min-h-[46px] px-3 py-2.5 border border-[#292C2D] bg-[#202324] active:bg-[#292C2D] hover:border-[#89917A] text-xs font-medium uppercase tracking-wider text-[#F4F4F0] cursor-pointer"
-        >
-          <ShoppingCart className="w-4 h-4 text-[#89917A] shrink-0" />
-          <span>Shopping List</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => onAddPurchase()}
-          className="flex items-center justify-center gap-2 min-h-[46px] px-3 py-2.5 border border-[#292C2D] bg-[#202324] active:bg-[#292C2D] hover:border-[#89917A] text-xs font-medium uppercase tracking-wider text-[#F4F4F0] cursor-pointer"
-        >
-          <ShoppingBag className="w-4 h-4 text-[#89917A] shrink-0" />
-          <span>Record Purchase</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigate('checklist')}
-          className="flex items-center justify-center gap-2 min-h-[46px] px-3 py-2.5 border border-[#292C2D] bg-[#202324] active:bg-[#292C2D] hover:border-[#89917A] text-xs font-medium uppercase tracking-wider text-[#F4F4F0] cursor-pointer"
-        >
-          <CheckCircle2 className="w-4 h-4 text-[#89917A] shrink-0" />
-          <span>Fitout Tasks</span>
-        </button>
-      </div>
-
-      {/* Readiness Progress Bar */}
-      <div className="border border-[#292C2D] bg-[#202324] p-4">
-        <div className="flex items-center justify-between gap-2 mb-2.5">
+      {/* Top Row: Readiness Card + Workshop Overview + Attention Required */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Readiness Card */}
+        <div className="lg:col-span-3 av-card p-5 flex flex-col justify-between gap-4">
           <div>
-            <span className="text-[11px] uppercase tracking-wider text-[#F4F4F0]/60">
-              Overall Completion
-            </span>
-            <div className="text-xs text-[#F4F4F0]/80 mt-0.5 tabular-nums">
-              {metrics.totalOwnedQty}/{metrics.totalRequiredQty} units owned &middot; {metrics.tasksCompleted}/{metrics.tasksTotal} tasks done
+            <div className="text-xs text-[#848682]">Workshop readiness</div>
+            <div className="text-3xl av-heading tabular-nums mt-1">{metrics.completionPct}%</div>
+            <div className="text-xs text-[#5C5E5B] mt-1 tabular-nums">
+              {metrics.totalOwnedQty} of {metrics.totalRequiredQty} units owned
+            </div>
+            <div className="w-full h-1.5 bg-[#E8E8E5] rounded-full mt-3 overflow-hidden">
+              <div
+                className="h-full bg-[#89917A] rounded-full transition-all duration-300"
+                style={{ width: `${metrics.completionPct}%` }}
+              />
             </div>
           </div>
-          <div className="text-2xl font-semibold tabular-nums text-[#89917A]">
-            {metrics.completionPct}%
-          </div>
-        </div>
-        <div className="w-full h-2.5 bg-[#161819] border border-[#292C2D]">
-          <div
-            className="h-full bg-[#89917A] transition-all duration-300"
-            style={{ width: `${metrics.completionPct}%` }}
-          />
-        </div>
-      </div>
 
-      {/* Operational Alerts */}
-      {alerts.length > 0 && (
-        <div className="space-y-2">
-          {alerts.map((al) => (
-            <button
-              key={al.id}
-              type="button"
-              onClick={() => onNavigate(al.target)}
-              className={`w-full flex items-center justify-between gap-3 border px-3.5 py-2.5 text-left text-xs cursor-pointer ${
-                al.severity === 'critical'
-                  ? 'border-rose-500/45 bg-rose-500/10 text-rose-200'
-                  : 'border-amber-500/40 bg-amber-500/10 text-amber-200'
-              }`}
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-                <div className="min-w-0">
-                  <span className="font-semibold">{al.title}</span>
-                  <span className="opacity-75 ml-2 truncate">{al.detail}</span>
-                </div>
-              </div>
-              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Operational Metrics Grid (2-col mobile, 4-col desktop) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-        <MetricCard label="Total Inventory" value={metrics.totalRecords} sub={`${metrics.totalRequiredQty} units req.`} />
-        <MetricCard label="Tracked Assets" value={metrics.totalAssets} sub={formatGBP(metrics.totalAssetValue)} accent />
-        <MetricCard label="Locations / Vans" value={metrics.activeLocationsCount} sub={`${metrics.vehiclesCount} vehicles`} />
-        <MetricCard label="Open Transfers" value={metrics.openTransfersCount} sub="In transit / draft" />
-        <MetricCard label="Items Owned" value={metrics.itemsOwned} sub={`${metrics.itemsPartiallyOwned} partial`} />
-        <MetricCard label="Essential Missing" value={metrics.essentialOutstandingCount} sub={`${itemsStillRequired} still required`} accent />
-        <MetricCard label="Outstanding Value" value={formatGBP(metrics.estimatedOutstandingCost)} sub="Est. to purchase" />
-        <MetricCard label="Open Fitout Tasks" value={openTasksCount} sub={`${metrics.tasksCompleted} completed`} />
-      </div>
-
-      {/* Status Breakdown & Budget */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="border border-[#292C2D] bg-[#202324] p-4">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#F4F4F0]">
-              Inventory Status
-            </h2>
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => onNavigate('inventory')}
-              className="text-xs text-[#89917A] inline-flex items-center gap-1 py-1 cursor-pointer"
+              onClick={onAddItem}
+              className="w-full min-h-[40px] av-btn-primary text-xs cursor-pointer"
             >
-              View all <ArrowRight className="w-3.5 h-3.5" />
+              Add inventory item
             </button>
-          </div>
-          <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-            <StatusTile label="Owned" count={metrics.itemsOwned} tone="sage" />
-            <StatusTile label="Partial" count={metrics.itemsPartiallyOwned} tone="amber" />
-            <StatusTile label="Ordered" count={metrics.itemsOrdered} tone="sky" />
-            <StatusTile label="Missing" count={metrics.itemsNotAcquired} tone="neutral" />
-            <StatusTile label="Skipped" count={metrics.itemsNotRequired} tone="muted" />
-          </div>
-        </div>
-
-        <div className="border border-[#292C2D] bg-[#202324] p-4">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#F4F4F0]">
-              Procurement Budget
-            </h2>
-            <span className="text-xs tabular-nums text-[#89917A]">{budgetPct}% spent</span>
-          </div>
-          <div className="space-y-2.5 text-xs">
-            <div className="flex justify-between">
-              <span className="text-[#F4F4F0]/60">Estimated Total Budget</span>
-              <span className="tabular-nums font-medium">{formatGBP(metrics.estimatedTotalBudget)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[#F4F4F0]/60">Actual Recorded Spend</span>
-              <span className="tabular-nums font-medium text-[#89917A]">{formatGBP(metrics.actualExpenditure)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[#F4F4F0]/60">Est. Remaining Procurement</span>
-              <span className="tabular-nums font-medium">{formatGBP(metrics.estimatedOutstandingCost)}</span>
-            </div>
-            <div className="w-full h-2 bg-[#161819] border border-[#292C2D]">
-              <div className="h-full bg-[#89917A]" style={{ width: `${budgetPct}%` }} />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Operational Lists */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        <div className="border border-[#292C2D] bg-[#202324] flex flex-col">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-[#292C2D] bg-[#161819]">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#F4F4F0]">
-              Essential Missing
-            </h2>
             <button
               type="button"
               onClick={() => onNavigate('shopping')}
-              className="text-xs text-[#89917A] cursor-pointer"
+              className="w-full min-h-[38px] av-btn-secondary text-xs cursor-pointer"
             >
-              Shopping List
+              Shopping list ({awaitingAcquisition})
             </button>
           </div>
-          <div className="divide-y divide-[#292C2D]">
+        </div>
+
+        {/* Workshop Overview Metrics */}
+        <div className="lg:col-span-6 av-card p-5 flex flex-col justify-between gap-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-xs text-[#848682]">Workshop overview</div>
+              <div className="text-2xl av-heading tabular-nums mt-0.5">
+                {formatGBP(metrics.totalAssetValue)}
+                <span className="text-xs text-[#848682] ml-2 font-normal">asset value</span>
+              </div>
+            </div>
+            <div className="text-right text-xs">
+              <span className="text-[#848682] block">Est. to procure</span>
+              <span className="tabular-nums font-medium text-[#161819]">
+                {formatGBP(metrics.estimatedOutstandingCost)}
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <OverviewTile label="Tracked assets" value={metrics.totalAssets} onClick={() => onNavigate('assets')} />
+            <OverviewTile label="Inventory items" value={metrics.totalRecords} onClick={() => onNavigate('inventory')} />
+            <OverviewTile label="In vehicles" value={assetsInVehicles} onClick={() => onNavigate('locations')} />
+            <OverviewTile label="To acquire" value={awaitingAcquisition} onClick={() => onNavigate('shopping')} />
+            <OverviewTile label="Open transfers" value={metrics.openTransfersCount} onClick={() => onNavigate('transfers')} />
+            <OverviewTile label="Fitout tasks" value={openTasksCount} onClick={() => onNavigate('checklist')} />
+          </div>
+        </div>
+
+        {/* Needs Attention Card */}
+        <div className="lg:col-span-3 av-card p-5 flex flex-col justify-between">
+          <div>
+            <div className="text-xs font-medium text-[#161819]">Needs attention</div>
+            {alerts.length === 0 ? (
+              <p className="text-xs text-[#848682] mt-2 leading-relaxed">
+                Nothing urgent right now. Assets, transfers, and stock are up to date.
+              </p>
+            ) : (
+              <div className="mt-3 space-y-2">
+                {alerts.map((al) => (
+                  <button
+                    key={al.id}
+                    type="button"
+                    onClick={() => onNavigate(al.target)}
+                    className={`w-full text-left p-2.5 rounded-xl border text-xs cursor-pointer transition-colors ${
+                      al.severity === 'critical'
+                        ? 'border-rose-500/25 bg-rose-500/10 text-rose-900'
+                        : 'border-amber-500/25 bg-amber-500/10 text-amber-900'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 font-medium">
+                      <span className="inline-flex items-center gap-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                        {al.title}
+                      </span>
+                      <ArrowRight className="w-3 h-3 shrink-0" />
+                    </div>
+                    <div className="text-[11px] opacity-80 mt-0.5 truncate">{al.detail}</div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('reports')}
+            className="mt-4 text-xs text-[#5C5E5B] hover:text-[#161819] underline text-left cursor-pointer"
+          >
+            Open operational reports
+          </button>
+        </div>
+      </div>
+
+      {/* Location Overview Cards */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xs uppercase tracking-wider text-[#848682]">Locations &amp; Vehicles</h2>
+          <button
+            type="button"
+            onClick={() => onNavigate('locations')}
+            className="text-xs text-[#5C5E5B] hover:text-[#161819] inline-flex items-center gap-1 cursor-pointer"
+          >
+            Manage all <ArrowRight className="w-3 h-3" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          {topLocations.map((loc) => {
+            const scope = getScopeIds(loc.id);
+            const locAssets = assets.filter(
+              (a) => a.current_location_id && scope.includes(a.current_location_id)
+            );
+            const locStockUnits = locationStock
+              .filter((s) => scope.includes(s.location_id))
+              .reduce((sum, s) => sum + s.quantity_on_hand, 0);
+            const locValue = locAssets.reduce(
+              (sum, a) => sum + (Number(a.current_estimated_value ?? a.purchase_cost) || 0),
+              0
+            );
+            const veh = vehicleByLocId.get(loc.id);
+
+            return (
+              <button
+                key={loc.id}
+                type="button"
+                onClick={() => onSelectLocation(loc.id)}
+                className="av-card p-4 text-left hover:border-[#161819]/20 transition-all cursor-pointer space-y-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-[#F0F0ED] flex items-center justify-center shrink-0">
+                      {loc.location_type === 'mobile_workshop' ? (
+                        <Truck className="w-4 h-4 text-[#161819]" />
+                      ) : loc.location_type === 'warehouse' ? (
+                        <Warehouse className="w-4 h-4 text-[#161819]" />
+                      ) : (
+                        <MapPin className="w-4 h-4 text-[#161819]" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[11px] text-[#848682] font-mono">{loc.reference_code}</div>
+                      <div className="text-sm font-medium text-[#161819] truncate">{loc.name}</div>
+                    </div>
+                  </div>
+                  {veh && <VehicleStatusBadge status={veh.vehicle_status} />}
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-[#161819]/[0.06] text-xs tabular-nums">
+                  <div>
+                    <span className="text-[10px] text-[#848682] block">Assets</span>
+                    <span className="font-medium text-[#161819]">{locAssets.length}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-[#848682] block">Stock</span>
+                    <span className="font-medium text-[#161819]">{locStockUnits}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-[#848682] block">Value</span>
+                    <span className="font-medium text-[#161819]">{formatGBP(locValue)}</span>
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Bottom Operational Panels */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Essential Purchases Outstanding */}
+        <div className="av-card p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs font-medium text-[#161819]">
+              <ShoppingCart className="w-4 h-4 text-[#89917A]" />
+              <span>Essential purchases outstanding</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('shopping')}
+              className="text-xs text-[#5C5E5B] hover:text-[#161819] cursor-pointer"
+            >
+              View all
+            </button>
+          </div>
+          <div className="divide-y divide-[#161819]/[0.06]">
             {essentialOutstanding.length === 0 ? (
-              <div className="p-4 text-xs text-[#F4F4F0]/50">All essential items owned or ordered.</div>
+              <div className="py-4 text-xs text-[#848682]">All essential items are owned or ordered.</div>
             ) : (
               essentialOutstanding.map((item) => (
-                <div key={item.id} className="px-4 py-3 flex items-center justify-between gap-3">
+                <div key={item.id} className="py-2.5 flex items-center justify-between gap-3">
                   <button
                     type="button"
                     onClick={() => onEditItem(item)}
                     className="min-w-0 text-left cursor-pointer"
                   >
-                    <div className="text-xs font-medium text-[#F4F4F0] truncate">{item.name}</div>
-                    <div className="text-[11px] text-[#F4F4F0]/50 tabular-nums mt-0.5">
+                    <div className="text-xs font-medium text-[#161819] truncate">{item.name}</div>
+                    <div className="text-[11px] text-[#848682] tabular-nums">
                       Need {calcOutstanding(item)} &middot; Est. {formatGBP(item.estimated_unit_price)}
                     </div>
                   </button>
                   <button
                     type="button"
                     onClick={() => onAddPurchase(item.id)}
-                    className="shrink-0 min-h-[36px] px-3 border border-[#292C2D] bg-[#161819] active:bg-[#292C2D] text-xs text-[#F4F4F0] cursor-pointer"
+                    className="shrink-0 px-3 py-1.5 av-btn-secondary text-[11px] cursor-pointer"
                   >
                     Order
                   </button>
@@ -260,30 +374,32 @@ export function DashboardView({
           </div>
         </div>
 
-        <div className="border border-[#292C2D] bg-[#202324] flex flex-col">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-[#292C2D] bg-[#161819]">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#F4F4F0]">
-              Recently Updated
-            </h2>
+        {/* Recently Updated Inventory */}
+        <div className="av-card p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs font-medium text-[#161819]">
+              <CheckCircle2 className="w-4 h-4 text-[#89917A]" />
+              <span>Recently updated inventory</span>
+            </div>
             <button
               type="button"
               onClick={() => onNavigate('inventory')}
-              className="text-xs text-[#89917A] cursor-pointer"
+              className="text-xs text-[#5C5E5B] hover:text-[#161819] cursor-pointer"
             >
-              Inventory
+              View all
             </button>
           </div>
-          <div className="divide-y divide-[#292C2D]">
+          <div className="divide-y divide-[#161819]/[0.06]">
             {recentlyUpdated.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => onEditItem(item)}
-                className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left active:bg-[#161819]/60 cursor-pointer"
+                className="w-full py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer"
               >
                 <div className="min-w-0">
-                  <div className="text-xs font-medium text-[#F4F4F0] truncate">{item.name}</div>
-                  <div className="text-[11px] text-[#F4F4F0]/50 tabular-nums mt-0.5">
+                  <div className="text-xs font-medium text-[#161819] truncate">{item.name}</div>
+                  <div className="text-[11px] text-[#848682] tabular-nums">
                     {item.owned_qty}/{item.required_qty} owned
                     {item.model_sku ? ` · ${item.model_sku}` : ''}
                   </div>
@@ -293,92 +409,28 @@ export function DashboardView({
             ))}
           </div>
         </div>
-
-        <div className="border border-[#292C2D] bg-[#202324] flex flex-col">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-[#292C2D] bg-[#161819]">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#F4F4F0]">
-              Open Fitout Tasks
-            </h2>
-            <button
-              type="button"
-              onClick={() => onNavigate('checklist')}
-              className="text-xs text-[#89917A] cursor-pointer"
-            >
-              Checklist
-            </button>
-          </div>
-          <div className="divide-y divide-[#292C2D]">
-            {upcomingTasks.length === 0 ? (
-              <div className="p-4 text-xs text-[#F4F4F0]/50">All fitout tasks completed.</div>
-            ) : (
-              upcomingTasks.map((task) => (
-                <button
-                  key={task.id}
-                  type="button"
-                  onClick={() => onToggleTask(task)}
-                  className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left active:bg-[#161819]/60 cursor-pointer"
-                >
-                  <div className="min-w-0">
-                    <div className="text-xs font-medium text-[#F4F4F0] truncate">{task.title}</div>
-                    <div className="flex items-center gap-2 mt-1 text-[11px] text-[#F4F4F0]/50">
-                      <span>{task.zone_id ? zoneMap.get(task.zone_id)?.name : 'Unassigned'}</span>
-                      <PriorityBadge priority={task.priority} />
-                    </div>
-                  </div>
-                  <TaskStatusBadge status={task.status} />
-                </button>
-              ))
-            )}
-          </div>
-        </div>
       </div>
     </div>
   );
 }
 
-function MetricCard({
+function OverviewTile({
   label,
   value,
-  sub,
-  accent = false,
+  onClick,
 }: {
   label: string;
   value: string | number;
-  sub: string;
-  accent?: boolean;
+  onClick: () => void;
 }) {
   return (
-    <div className="border border-[#292C2D] bg-[#202324] p-3.5">
-      <div className="text-[11px] uppercase tracking-wider text-[#F4F4F0]/55">{label}</div>
-      <div className={`text-lg sm:text-xl font-semibold tabular-nums mt-1 ${accent ? 'text-[#89917A]' : 'text-[#F4F4F0]'}`}>
-        {value}
-      </div>
-      <div className="text-[11px] text-[#F4F4F0]/45 mt-0.5 truncate">{sub}</div>
-    </div>
-  );
-}
-
-function StatusTile({
-  label,
-  count,
-  tone,
-}: {
-  label: string;
-  count: number;
-  tone: 'sage' | 'amber' | 'sky' | 'neutral' | 'muted';
-}) {
-  const toneClass = {
-    sage: 'border-[#89917A]/40 text-[#c7d0b8]',
-    amber: 'border-amber-500/35 text-amber-200',
-    sky: 'border-sky-400/35 text-sky-200',
-    neutral: 'border-[#3a3e40] text-[#F4F4F0]',
-    muted: 'border-[#292C2D] text-[#F4F4F0]/45',
-  }[tone];
-
-  return (
-    <div className={`border bg-[#161819] p-2.5 ${toneClass}`}>
-      <div className="text-base font-semibold tabular-nums">{count}</div>
-      <div className="text-[10px] text-[#F4F4F0]/60 mt-0.5">{label}</div>
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      className="av-card-muted p-3 text-left hover:bg-[#E8E8E5]/70 transition-colors cursor-pointer"
+    >
+      <div className="text-[11px] text-[#848682]">{label}</div>
+      <div className="text-lg av-heading tabular-nums mt-0.5">{value}</div>
+    </button>
   );
 }

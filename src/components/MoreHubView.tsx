@@ -116,43 +116,43 @@ export function MoreHubView({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between border-b border-[#292C2D] pb-3">
+      <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-lg font-semibold text-[#F4F4F0] tracking-tight">More &amp; Operations</h1>
-          <p className="text-xs text-[#F4F4F0]/55 mt-0.5">
+          <h1 className="text-xl av-heading">More &amp; Operations</h1>
+          <p className="text-xs text-[#848682] mt-0.5">
             Assets, procurement, stocktaking, reports &amp; workshop fitout.
           </p>
         </div>
         <button
           type="button"
           onClick={onOpenScanner}
-          className="inline-flex items-center gap-1.5 min-h-[40px] px-3 border border-[#89917A]/50 bg-[#202324] text-xs font-medium text-[#F4F4F0] cursor-pointer"
+          className="inline-flex items-center gap-1.5 min-h-[40px] px-4 av-btn-primary text-xs cursor-pointer"
         >
-          <QrCode className="w-4 h-4 text-[#89917A]" />
+          <QrCode className="w-3.5 h-3.5" />
           <span>Scan QR</span>
         </button>
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         {items.map(({ section, title, subtitle, stat, icon: Icon }) => (
           <button
             key={section}
             type="button"
             onClick={() => onSelectSection(section)}
-            className="w-full flex items-center justify-between gap-3 border border-[#292C2D] bg-[#202324] active:bg-[#292C2D] p-3.5 text-left cursor-pointer"
+            className="w-full flex items-center justify-between gap-3 av-card p-3.5 text-left active:scale-[0.99] transition-transform cursor-pointer"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 bg-[#161819] border border-[#292C2D] flex items-center justify-center shrink-0">
-                <Icon className="w-4 h-4 text-[#89917A]" />
+              <div className="w-9 h-9 rounded-xl bg-[#F0F0ED] flex items-center justify-center shrink-0">
+                <Icon className="w-4 h-4 text-[#161819]" />
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-medium text-[#F4F4F0]">{title}</div>
-                <div className="text-[11px] text-[#F4F4F0]/55 truncate">{subtitle}</div>
+                <div className="text-sm font-medium text-[#161819]">{title}</div>
+                <div className="text-[11px] text-[#848682] truncate">{subtitle}</div>
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <span className="text-[11px] tabular-nums text-[#89917A] font-medium">{stat}</span>
-              <ChevronRight className="w-4 h-4 text-[#F4F4F0]/40" />
+              <ChevronRight className="w-4 h-4 text-[#848682]" />
             </div>
           </button>
         ))}
