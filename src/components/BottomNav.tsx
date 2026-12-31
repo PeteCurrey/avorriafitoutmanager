@@ -10,6 +10,8 @@ interface BottomNavProps {
 }
 
 const MORE_SUBSECTIONS: NavSection[] = [
+  'sam',
+  'orders',
   'assets',
   'shopping',
   'reports',

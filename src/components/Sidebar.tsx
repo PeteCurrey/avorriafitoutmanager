@@ -2,11 +2,13 @@ import {
   ArrowLeftRight,
   BarChart3,
   CheckSquare,
+  ClipboardCheck,
   ClipboardList,
   Droplets,
   LayoutDashboard,
   LogOut,
   MapPin,
+  MessageCircle,
   Package,
   QrCode,
   Settings,
@@ -19,6 +21,8 @@ import {
 
 export type NavSection =
   | 'dashboard'
+  | 'sam'
+  | 'orders'
   | 'inventory'
   | 'assets'
   | 'locations'
@@ -35,6 +39,8 @@ export type NavSection =
 
 export const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: typeof LayoutDashboard }> = [
   { id: 'dashboard', label: 'Home', icon: LayoutDashboard },
+  { id: 'sam', label: 'Sam', icon: MessageCircle },
+  { id: 'orders', label: 'Orders', icon: ClipboardCheck },
   { id: 'inventory', label: 'Inventory', icon: Package },
   { id: 'assets', label: 'Asset Register', icon: Tag },
   { id: 'locations', label: 'Locations & Vans', icon: MapPin },

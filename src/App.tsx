@@ -11,9 +11,12 @@ import { LocationsView } from './components/LocationsView';
 import { LoginScreen } from './components/LoginScreen';
 import { MobileHeader } from './components/MobileHeader';
 import { MoreHubView } from './components/MoreHubView';
+import { OrdersView } from './components/OrdersView';
+import { PaperworkModal } from './components/PaperworkModal';
 import { PurchaseModal } from './components/PurchaseModal';
 import { QrScannerModal } from './components/QrScannerModal';
 import { ReportsView } from './components/ReportsView';
+import { SamView } from './components/SamView';
 import { SettingsView } from './components/SettingsView';
 import { ShoppingListView } from './components/ShoppingListView';
 import { NAV_ITEMS, type NavSection } from './components/Sidebar';
@@ -24,6 +27,7 @@ import { TopNav } from './components/TopNav';
 import { TransfersView } from './components/TransfersView';
 import { ZonesView } from './components/ZonesView';
 import { useFitoutData } from './hooks/useFitoutData';
+import { useSam } from './hooks/useSam';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { errorMessage } from './lib/errors';
 import { OWNER_USER_ID, supabase } from './lib/supabase';
@@ -32,6 +36,8 @@ import { calcOutstanding, type FitoutItem, type ItemStatus } from './types/fitou
 type ActiveRoute = NavSection | 'more';
 
 const MORE_SUBSECTIONS: NavSection[] = [
+  'sam',
+  'orders',
   'assets',
   'shopping',
   'reports',
@@ -106,6 +112,8 @@ export function App() {
 
   const isAuthorised = Boolean(session && session.user.id === OWNER_USER_ID);
   const data = useFitoutData(isAuthorised);
+  const sam = useSam(data, showToast);
+  const [paperworkOpen, setPaperworkOpen] = useState(false);
 
   const guardOnline = useCallback(
     async <T,>(fn: () => Promise<T>, successMsg?: string): Promise<T | undefined> => {
@@ -190,6 +198,8 @@ export function App() {
     (i) => i.status !== 'not_required' && calcOutstanding(i) > 0
   ).length;
 
+  const draftsCount = data.orders.filter((o) => o.status === 'draft').length;
+
   const isMoreSubscreen = activeNav !== 'more' && MORE_SUBSECTIONS.includes(activeNav as NavSection);
   const currentNavLabel =
     activeNav === 'more'
@@ -199,7 +209,7 @@ export function App() {
         : NAV_ITEMS.find((n) => n.id === activeNav)?.label ?? 'Avorria Workshop';
 
   return (
-    <div className="min-h-screen bg-[#E8E8E5] text-[#161819] flex flex-col overflow-x-hidden">
+    <div className="min-h-screen bg-[#E8E8E5] text-[#161819] flex flex-col overflow-x-clip">
       <TopNav
         active={activeNav === 'more' ? 'dashboard' : activeNav}
         onSelect={(s) => {
@@ -264,6 +274,7 @@ export function App() {
                 locations={data.locations}
                 vehicles={data.vehicles}
                 locationStock={data.locationStock}
+                draftsCount={draftsCount}
                 onNavigate={setActiveNav}
                 onAddItem={openAddDrawer}
                 onAddAsset={() => {
@@ -287,6 +298,28 @@ export function App() {
                   setInventorySearchQuery(q);
                   setActiveNav('inventory');
                 }}
+              />
+            )}
+
+            {activeNav === 'sam' && (
+              <SamView
+                sam={sam}
+                ready={data.ordersReady}
+                isOnline={isOnline}
+                draftCount={draftsCount}
+                onOpenOrders={() => setActiveNav('orders')}
+                onOpenPaperwork={() => setPaperworkOpen(true)}
+              />
+            )}
+
+            {activeNav === 'orders' && (
+              <OrdersView
+                data={data}
+                sam={sam}
+                guard={guardOnline}
+                onAskSam={() => setActiveNav('sam')}
+                onOpenPaperwork={() => setPaperworkOpen(true)}
+                onEditItem={openEditDrawer}
               />
             )}
 
@@ -480,11 +513,19 @@ export function App() {
                   ).then(() => undefined)
                 }
                 onEditItem={openEditDrawer}
+                locationStock={data.locationStock}
+                inDrafts={sam.inDrafts}
+                canBuild={data.ordersReady && isOnline && !sam.build}
+                onBuildOrders={(lines) => {
+                  setActiveNav('orders');
+                  void sam.buildOrders(lines);
+                }}
               />
             )}
 
             {activeNav === 'more' && (
               <MoreHubView
+                draftsCount={draftsCount}
                 assetsCount={data.assets.length}
                 shoppingCount={outstandingShoppingCount}
                 zonesReadyCount={
@@ -577,6 +618,8 @@ export function App() {
                 suppliers={data.suppliers}
                 items={data.items}
                 purchases={data.purchases}
+                aiSettings={data.aiSettings}
+                onSaveAiSettings={(p) => guardOnline(() => data.updateAiSettings(p), 'Sam’s settings saved').then(() => undefined)}
                 onBackup={(save) => guardOnline(save, 'Full backup saved').then(() => undefined)}
                 onRefresh={() =>
                   guardOnline(async () => {
@@ -626,6 +669,18 @@ export function App() {
         onClose={() => setDrawerOpen(false)}
         onSave={handleSaveItem}
       />
+
+      {paperworkOpen && (
+        <PaperworkModal
+          data={data}
+          isOnline={isOnline}
+          onClose={() => setPaperworkOpen(false)}
+          onDone={(message) => {
+            setPaperworkOpen(false);
+            showToast('success', message);
+          }}
+        />
+      )}
 
       <PurchaseModal
         open={purchaseModalOpen}

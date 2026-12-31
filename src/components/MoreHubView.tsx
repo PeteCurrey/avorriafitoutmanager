@@ -2,9 +2,11 @@ import {
   BarChart3,
   CheckSquare,
   ChevronRight,
+  ClipboardCheck,
   ClipboardList,
   Droplets,
   MapPin,
+  MessageCircle,
   QrCode,
   Settings,
   ShoppingCart,
@@ -15,6 +17,7 @@ import {
 import type { NavSection } from './Sidebar';
 
 interface MoreHubViewProps {
+  draftsCount: number;
   assetsCount: number;
   shoppingCount: number;
   zonesReadyCount: number;
@@ -26,6 +29,7 @@ interface MoreHubViewProps {
 }
 
 export function MoreHubView({
+  draftsCount,
   assetsCount,
   shoppingCount,
   zonesReadyCount,
@@ -42,6 +46,20 @@ export function MoreHubView({
     stat: string;
     icon: typeof Tag;
   }> = [
+    {
+      section: 'sam',
+      title: 'Sam',
+      subtitle: 'Ask your AI stores manager what to buy or where it is',
+      stat: 'Ask',
+      icon: MessageCircle,
+    },
+    {
+      section: 'orders',
+      title: 'Orders',
+      subtitle: 'Drafts to check, orders to arrive and invoices to read',
+      stat: draftsCount ? `${draftsCount} to check` : 'Open',
+      icon: ClipboardCheck,
+    },
     {
       section: 'assets',
       title: 'Asset Register',

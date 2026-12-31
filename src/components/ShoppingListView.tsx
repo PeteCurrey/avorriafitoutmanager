@@ -1,12 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Check, Download, ExternalLink, Layers, List, ShoppingBag } from 'lucide-react';
+import { MOST_AT_ONCE, type BuildLine } from '../hooks/useSam';
+import { quantityToBuy } from '../lib/sam/workshop';
 import { downloadCsv } from '../lib/csv';
 import {
-  calcOutstanding,
   formatGBP,
   type FitoutCategory,
   type FitoutItem,
   type FitoutLocation,
+  type FitoutLocationStock,
   type FitoutPurchaseRecord,
   type FitoutSupplier,
   type ItemPriority,
@@ -23,6 +25,10 @@ interface ShoppingListViewProps {
   onReceivePurchase: (purchase: FitoutPurchaseRecord, quantity: number, locationId: string | null) => Promise<void>;
   onCancelPurchase: (purchase: FitoutPurchaseRecord) => Promise<void>;
   onEditItem: (item: FitoutItem) => void;
+  locationStock: FitoutLocationStock[];
+  inDrafts: Map<string, number>;
+  canBuild: boolean;
+  onBuildOrders: (lines: BuildLine[]) => void;
 }
 
 export function ShoppingListView({
@@ -35,6 +41,10 @@ export function ShoppingListView({
   onReceivePurchase,
   onCancelPurchase,
   onEditItem,
+  locationStock,
+  inDrafts,
+  canBuild,
+  onBuildOrders,
 }: ShoppingListViewProps) {
   const [priorityFilter, setPriorityFilter] = useState<'' | ItemPriority>('');
   const [supplierFilter, setSupplierFilter] = useState('');
@@ -46,6 +56,9 @@ export function ShoppingListView({
   const [busy, setBusy] = useState(false);
   const [groupBySupplier, setGroupBySupplier] = useState(true);
 
+  /** Short of the plan, or below a minimum somewhere. */
+  const needed = useCallback((item: FitoutItem) => quantityToBuy(item, locationStock, 0), [locationStock]);
+
   const supplierMap = useMemo(() => new Map(suppliers.map((s) => [s.id, s])), [suppliers]);
   const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const itemMap = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
@@ -53,7 +66,7 @@ export function ShoppingListView({
   const shoppingItems = useMemo(() => {
     return items.filter((item) => {
       if (item.status === 'not_required') return false;
-      const out = calcOutstanding(item);
+      const out = needed(item);
       const hasOpenOrder = item.ordered_qty > 0;
       if (out <= 0 && !hasOpenOrder) return false;
       if (priorityFilter && item.priority !== priorityFilter) return false;
@@ -63,7 +76,7 @@ export function ShoppingListView({
       if (orderStateFilter === 'ordered' && !hasOpenOrder) return false;
       return true;
     });
-  }, [items, priorityFilter, supplierFilter, categoryFilter, orderStateFilter]);
+  }, [items, needed, priorityFilter, supplierFilter, categoryFilter, orderStateFilter]);
 
   const openOrders = useMemo(
     () => purchases.filter((p) => p.purchase_status === 'ordered' || p.purchase_status === 'partially_received'),
@@ -73,10 +86,10 @@ export function ShoppingListView({
   const totalOutstandingProcurement = useMemo(
     () =>
       shoppingItems.reduce(
-        (sum, i) => sum + calcOutstanding(i) * (Number(i.estimated_unit_price) || 0),
+        (sum, i) => sum + needed(i) * (Number(i.estimated_unit_price) || 0),
         0
       ),
-    [shoppingItems]
+    [shoppingItems, needed]
   );
 
   const grouped = useMemo(() => {
@@ -89,6 +102,10 @@ export function ShoppingListView({
     });
     return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]));
   }, [shoppingItems, supplierMap]);
+
+  const toBuild = shoppingItems
+    .map((item) => ({ item, newItem: null, quantity: quantityToBuy(item, locationStock, inDrafts.get(item.id) ?? 0) }))
+    .filter((l) => l.quantity > 0);
 
   const runOrderAction = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -120,7 +137,7 @@ export function ShoppingListView({
         'Purchase Status',
       ],
       shoppingItems.map((i) => {
-        const out = calcOutstanding(i);
+        const out = needed(i);
         const est = Number(i.estimated_unit_price) || 0;
         return [
           i.name,
@@ -143,7 +160,7 @@ export function ShoppingListView({
   const renderMobileCards = (list: FitoutItem[]) => (
     <div className="md:hidden divide-y divide-[#161819]/[0.06]">
       {list.map((item) => {
-        const out = calcOutstanding(item);
+        const out = needed(item);
         const est = Number(item.estimated_unit_price) || 0;
         const lineTotal = out * est;
         const supplier = item.supplier_id ? supplierMap.get(item.supplier_id) : undefined;
@@ -206,7 +223,7 @@ export function ShoppingListView({
 
   const renderDesktopRows = (list: FitoutItem[]) =>
     list.map((item) => {
-      const out = calcOutstanding(item);
+      const out = needed(item);
       const est = Number(item.estimated_unit_price) || 0;
       const lineTotal = out * est;
       const supplier = item.supplier_id ? supplierMap.get(item.supplier_id) : undefined;
@@ -296,6 +313,24 @@ export function ShoppingListView({
           </button>
         </div>
       </div>
+
+      {canBuild && toBuild.length > 0 && (
+        <div className="av-card p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <p className="text-xs text-[#5C5E5B]">
+            {toBuild.length > MOST_AT_ONCE
+              ? `Sam can price ${MOST_AT_ONCE} items at once. Use the filters to narrow these ${toBuild.length} down.`
+              : `Sam can find suppliers and today’s prices for these ${toBuild.length}, and draft an order for each shop.`}
+          </p>
+          <button
+            type="button"
+            disabled={toBuild.length > MOST_AT_ONCE}
+            onClick={() => onBuildOrders(toBuild)}
+            className="shrink-0 min-h-[42px] px-5 av-btn-primary text-xs cursor-pointer"
+          >
+            Draft orders for these
+          </button>
+        </div>
+      )}
 
       {/* Filters */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -460,7 +495,7 @@ export function ShoppingListView({
           ) : (
             grouped.map(([supplierName, list]) => {
               const subtotal = list.reduce(
-                (s, i) => s + calcOutstanding(i) * (Number(i.estimated_unit_price) || 0),
+                (s, i) => s + needed(i) * (Number(i.estimated_unit_price) || 0),
                 0
               );
               return (

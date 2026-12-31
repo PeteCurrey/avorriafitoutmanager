@@ -4,11 +4,13 @@ import {
   BarChart3,
   CheckSquare,
   ChevronDown,
+  ClipboardCheck,
   ClipboardList,
   Droplets,
   Home,
   LogOut,
   MapPin,
+  MessageCircle,
   Package,
   QrCode,
   Settings,
@@ -29,15 +31,17 @@ interface TopNavProps {
 
 const PRIMARY_LINKS: Array<{ id: NavSection; label: string; icon: typeof Home }> = [
   { id: 'dashboard', label: 'Today', icon: Home },
+  { id: 'sam', label: 'Sam', icon: MessageCircle },
   { id: 'inventory', label: 'Inventory', icon: Package },
   { id: 'assets', label: 'Assets', icon: Tag },
   { id: 'locations', label: 'Locations', icon: MapPin },
   { id: 'transfers', label: 'Transfers', icon: ArrowLeftRight },
   { id: 'shopping', label: 'Shopping', icon: ShoppingCart },
-  { id: 'reports', label: 'Reports', icon: BarChart3 },
+  { id: 'orders', label: 'Orders', icon: ClipboardCheck },
 ];
 
 const MORE_LINKS: Array<{ id: NavSection; label: string; icon: typeof Home }> = [
+  { id: 'reports', label: 'Reports', icon: BarChart3 },
   { id: 'stocktake', label: 'Stocktake & Adjustments', icon: ClipboardList },
   { id: 'zones', label: 'Workshop Zones', icon: Wrench },
   { id: 'checklist', label: 'Fitout Checklist', icon: CheckSquare },
@@ -77,13 +81,13 @@ export function TopNav({ active, onSelect, onOpenScanner, onSignOut, userEmail }
                   setMoreOpen(false);
                   onSelect(id);
                 }}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3 xl:px-3.5 py-1.5 rounded-full text-[12px] transition-all cursor-pointer ${
                   isActive
                     ? 'bg-[#161819] text-white shadow-sm font-normal'
                     : 'bg-[#F8F8F6] text-[#161819]/75 border border-[#161819]/[0.07] hover:bg-white hover:text-[#161819]'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
+                <Icon className="w-3.5 h-3.5 hidden xl:block" />
                 <span>{label}</span>
               </button>
             );
@@ -93,7 +97,7 @@ export function TopNav({ active, onSelect, onOpenScanner, onSignOut, userEmail }
             <button
               type="button"
               onClick={() => setMoreOpen((o) => !o)}
-              className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-[12px] transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-3 xl:px-3.5 py-1.5 rounded-full text-[12px] transition-all cursor-pointer ${
                 isMoreActive || moreOpen
                   ? 'bg-[#161819] text-white shadow-sm'
                   : 'bg-[#F8F8F6] text-[#161819]/75 border border-[#161819]/[0.07] hover:bg-white hover:text-[#161819]'

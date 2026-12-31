@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { Download, RefreshCw } from 'lucide-react';
 import { BACKUP_TABLES, readFullBackup } from '../lib/backup';
 import { downloadCsv, downloadJson } from '../lib/csv';
+import { SamSettings } from './SamSettings';
 import { OWNER_EMAIL, OWNER_USER_ID } from '../lib/supabase';
 import type {
+  FitoutAiSettings,
   FitoutItem,
   FitoutPurchaseRecord,
   FitoutSupplier,
@@ -16,6 +18,8 @@ interface SettingsViewProps {
   onBackup: (save: () => Promise<void>) => Promise<void>;
   onRefresh: () => Promise<void>;
   onSignOut: () => void;
+  aiSettings: FitoutAiSettings | null;
+  onSaveAiSettings: (patch: Partial<FitoutAiSettings>) => Promise<void>;
 }
 
 export function SettingsView({
@@ -25,6 +29,8 @@ export function SettingsView({
   onBackup,
   onRefresh,
   onSignOut,
+  aiSettings,
+  onSaveAiSettings,
 }: SettingsViewProps) {
   const dateStamp = new Date().toISOString().slice(0, 10);
 
@@ -84,6 +90,8 @@ export function SettingsView({
           Internal system configuration, data export, and backup utilities.
         </p>
       </div>
+
+      {aiSettings && <SamSettings settings={aiSettings} onSave={onSaveAiSettings} />}
 
       <div className="av-card p-5 space-y-3">
         <h2 className="text-xs font-medium uppercase tracking-wider text-[#848682]">

@@ -1,3 +1,4 @@
+import { isMissingTable } from './errors';
 import { supabase } from './supabase';
 
 export const BACKUP_TABLES = [
@@ -20,9 +21,16 @@ export const BACKUP_TABLES = [
   'fitout_stock_adjustments',
   'fitout_stocktakes',
   'fitout_stocktake_lines',
+  'fitout_orders',
+  'fitout_order_lines',
+  'fitout_ai_settings',
+  'fitout_ai_usage',
 ] as const;
 
 const PAGE = 500;
+
+/** Added by the orders migration, so left out of the backup until that has been run. */
+const NEWER_TABLES = new Set<string>(['fitout_orders', 'fitout_order_lines', 'fitout_ai_settings', 'fitout_ai_usage']);
 
 async function readWholeTable(table: string): Promise<unknown[]> {
   const rows: unknown[] = [];
@@ -32,6 +40,7 @@ async function readWholeTable(table: string): Promise<unknown[]> {
       .select('*')
       .order('id', { ascending: true })
       .range(rows.length, rows.length + PAGE - 1);
+    if (error && NEWER_TABLES.has(table) && isMissingTable(error)) return rows;
     if (error) throw error;
     if (!data || data.length === 0) return rows;
     rows.push(...data);

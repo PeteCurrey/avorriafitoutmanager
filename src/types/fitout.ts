@@ -1,3 +1,5 @@
+import type { Offer } from '../lib/sam/contract';
+
 export type ItemStatus =
   | 'not_acquired'
   | 'partially_acquired'
@@ -154,8 +156,49 @@ export interface FitoutPurchaseRecord {
   purchase_date: string;
   received_date: string | null;
   notes: string | null;
+  /** The order it was placed on, if it came from one. */
+  order_id?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface FitoutOrder {
+  id: string;
+  number: number;
+  supplier_id: string | null;
+  supplier_name: string;
+  status: 'draft' | 'placed';
+  order_reference: string | null;
+  placed_date: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type PriceSource = 'web' | 'last_paid' | 'estimate' | 'owner';
+
+export interface FitoutOrderLine {
+  id: string;
+  order_id: string;
+  item_id: string;
+  product_name: string | null;
+  sku: string | null;
+  quantity: number;
+  unit_price: number | null;
+  price_source: PriceSource;
+  url: string | null;
+  note: string | null;
+  offers: Offer[];
+  checked_at: string | null;
+  created_at: string;
+}
+
+export interface FitoutAiSettings {
+  id: boolean;
+  model: string;
+  notes: string;
+  daily_cap_pence: number;
+  monthly_cap_pence: number;
 }
 
 export interface FitoutTask {

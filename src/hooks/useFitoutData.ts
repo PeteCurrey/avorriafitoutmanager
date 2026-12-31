@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, todayIso } from '../lib/dates';
 import { errorMessage, isMissingTable } from '../lib/errors';
+import type { Draft } from '../lib/sam/orders';
 import { countPlaced, isAssetActive } from '../lib/stock';
 import { OWNER_EMAIL, supabase } from '../lib/supabase';
 import {
   calcOutstanding,
   deriveStatus,
   quantitiesForStatus,
+  type FitoutAiSettings,
   type FitoutAsset,
   type FitoutAssetDocument,
   type FitoutAssetMaintenance,
@@ -15,6 +17,8 @@ import {
   type FitoutLocation,
   type FitoutLocationStock,
   type FitoutMovementHistory,
+  type FitoutOrder,
+  type FitoutOrderLine,
   type FitoutPurchaseRecord,
   type FitoutStockAdjustment,
   type FitoutStocktake,
@@ -54,6 +58,9 @@ interface Tables {
   adjustments: FitoutStockAdjustment[];
   stocktakes: FitoutStocktake[];
   stocktakeLines: FitoutStocktakeLine[];
+  orders: FitoutOrder[];
+  orderLines: FitoutOrderLine[];
+  aiSettings: FitoutAiSettings[];
 }
 
 type TableKey = keyof Tables;
@@ -65,6 +72,8 @@ interface TableSource {
   limit?: number;
   /** Added by the later location & asset migrations, so may be missing on an older database. */
   extended?: boolean;
+  /** Added by the orders migration, so may be missing too. */
+  forOrders?: boolean;
 }
 
 const SOURCES: Record<TableKey, TableSource> = {
@@ -99,6 +108,9 @@ const SOURCES: Record<TableKey, TableSource> = {
   },
   stocktakes: { table: 'fitout_stocktakes', order: 'started_at', descending: true, extended: true },
   stocktakeLines: { table: 'fitout_stocktake_lines', extended: true },
+  orders: { table: 'fitout_orders', order: 'number', descending: true, forOrders: true },
+  orderLines: { table: 'fitout_order_lines', order: 'created_at', forOrders: true },
+  aiSettings: { table: 'fitout_ai_settings', forOrders: true },
 };
 
 const ALL_TABLES = Object.keys(SOURCES) as TableKey[];
@@ -179,8 +191,12 @@ export function useFitoutData(enabled: boolean) {
     adjustments,
     stocktakes,
     stocktakeLines,
+    orders,
+    orderLines,
+    aiSettings,
   } = tables;
   const [assetModuleReady, setAssetModuleReady] = useState(true);
+  const [ordersReady, setOrdersReady] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -205,7 +221,10 @@ export function useFitoutData(enabled: boolean) {
       try {
         const results = await Promise.all(keys.map(loadTable));
         const missing = results.some((r) => r.error && SOURCES[r.key].extended && isMissingTable(r.error));
-        const failed = results.find((r) => r.error && !(SOURCES[r.key].extended && isMissingTable(r.error)));
+        const ordersMissing = results.some((r) => r.error && SOURCES[r.key].forOrders && isMissingTable(r.error));
+        const failed = results.find(
+          (r) => r.error && !((SOURCES[r.key].extended || SOURCES[r.key].forOrders) && isMissingTable(r.error))
+        );
 
         const loaded: Partial<Tables> = {};
         results.forEach((r) => {
@@ -216,6 +235,8 @@ export function useFitoutData(enabled: boolean) {
         setTables((prev) => ({ ...prev, ...loaded }));
         if (missing) setAssetModuleReady(false);
         else if (full) setAssetModuleReady(true);
+        if (ordersMissing) setOrdersReady(false);
+        else if (full) setOrdersReady(true);
 
         if (failed) {
           setError(`Some workshop data didn’t load, so figures may be out of date. ${errorMessage(failed.error)}`);
@@ -674,6 +695,85 @@ export function useFitoutData(enabled: boolean) {
     const { error: err } = await supabase.from('fitout_purchase_records').update(patch).eq('id', purchase.id);
     if (err) throw err;
     await refresh(['purchases', 'items']);
+  };
+
+  // Supplier orders
+  const rpc = async <T>(name: string, args: Record<string, unknown>): Promise<T> => {
+    const { data, error: err } = await supabase.rpc(name, args);
+    if (err) throw err;
+    return data as T;
+  };
+  const ORDER_TABLES: TableKey[] = ['orders', 'orderLines'];
+
+  const saveDrafts = async (drafts: Draft[]) => {
+    await rpc('fitout_save_drafts', { p_orders: drafts });
+    await refresh(ORDER_TABLES);
+  };
+
+  const updateOrderLine = async (id: string, patch: Partial<FitoutOrderLine>) => {
+    const { error: err } = await supabase.from('fitout_order_lines').update(patch).eq('id', id);
+    if (err) throw err;
+    await refresh(['orderLines']);
+  };
+
+  /** Takes a line off a draft, and the draft with it when that was the last one. */
+  const deleteOrderLine = async (line: FitoutOrderLine) => {
+    const last = orderLines.filter((l) => l.order_id === line.order_id).length === 1;
+    const { error: err } = last
+      ? await supabase.from('fitout_orders').delete().eq('id', line.order_id).eq('status', 'draft')
+      : await supabase.from('fitout_order_lines').delete().eq('id', line.id);
+    if (err) throw err;
+    await refresh(ORDER_TABLES);
+  };
+
+  const deleteDraft = async (id: string) => {
+    const { error: err } = await supabase.from('fitout_orders').delete().eq('id', id).eq('status', 'draft');
+    if (err) throw err;
+    await refresh(ORDER_TABLES);
+  };
+
+  const moveOrderLine = async (
+    lineId: string,
+    supplier: { id: string | null; name: string },
+    patch: Partial<FitoutOrderLine> = {}
+  ) => {
+    await rpc('fitout_move_order_line', {
+      p_line_id: lineId,
+      p_supplier_id: supplier.id,
+      p_supplier_name: supplier.name,
+      p_patch: patch,
+    });
+    await refresh(ORDER_TABLES);
+  };
+
+  const placeOrder = async (id: string, reference: string, date: string, website: string | null) => {
+    await rpc('fitout_place_order', { p_order_id: id, p_reference: reference, p_date: date, p_website: website });
+    await refresh([...ORDER_TABLES, 'purchases', 'items', 'suppliers']);
+  };
+
+  const receiveOrder = async (id: string, locationId: string | null) => {
+    await rpc('fitout_receive_order', { p_order_id: id, p_location_id: locationId });
+    await refresh(['purchases', ...STOCK_TABLES]);
+  };
+
+  const recordPaperwork = async (doc: Record<string, unknown>) => {
+    const result = await rpc<{ matched: number; added: number }>('fitout_record_paperwork', { p_doc: doc });
+    await refresh(['purchases', 'suppliers', ...STOCK_TABLES]);
+    return result;
+  };
+
+  /** Adds items straight to the list and gives them back, so they can go on an order. */
+  const addItems = async (rows: Array<Partial<FitoutItem>>): Promise<FitoutItem[]> => {
+    const { data, error: err } = await supabase.from('fitout_items').insert(rows).select();
+    if (err) throw err;
+    await refresh(['items']);
+    return data as FitoutItem[];
+  };
+
+  const updateAiSettings = async (patch: Partial<FitoutAiSettings>) => {
+    const { error: err } = await supabase.from('fitout_ai_settings').update(patch).eq('id', true);
+    if (err) throw err;
+    await refresh(['aiSettings']);
   };
 
   // Zones, Tasks, Suppliers
@@ -1159,6 +1259,10 @@ export function useFitoutData(enabled: boolean) {
     adjustments,
     stocktakes,
     stocktakeLines,
+    orders,
+    orderLines,
+    aiSettings: aiSettings[0] ?? null,
+    ordersReady,
     assetModuleReady,
     alerts,
     metrics,
@@ -1173,6 +1277,16 @@ export function useFitoutData(enabled: boolean) {
     createPurchase,
     receivePurchase,
     cancelPurchase,
+    saveDrafts,
+    updateOrderLine,
+    deleteOrderLine,
+    deleteDraft,
+    moveOrderLine,
+    placeOrder,
+    receiveOrder,
+    recordPaperwork,
+    addItems,
+    updateAiSettings,
     updateZone,
     createTask,
     updateTask,
@@ -1201,3 +1315,5 @@ export function useFitoutData(enabled: boolean) {
     cancelStocktake,
   };
 }
+
+export type FitoutData = ReturnType<typeof useFitoutData>;

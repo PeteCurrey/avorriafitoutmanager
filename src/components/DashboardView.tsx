@@ -22,6 +22,7 @@ import {
   type FitoutVehicle,
 } from '../types/fitout';
 import { StatusBadge, VehicleStatusBadge } from './Badges';
+import { SamAvatar } from './SamAvatar';
 import type { NavSection } from './Sidebar';
 
 interface DashboardViewProps {
@@ -32,6 +33,7 @@ interface DashboardViewProps {
   locations: FitoutLocation[];
   vehicles: FitoutVehicle[];
   locationStock: FitoutLocationStock[];
+  draftsCount: number;
   onNavigate: (section: NavSection) => void;
   onAddItem: () => void;
   onAddAsset: () => void;
@@ -50,6 +52,7 @@ export function DashboardView({
   locations,
   vehicles,
   locationStock,
+  draftsCount,
   onNavigate,
   onAddItem,
   onAddAsset,
@@ -114,7 +117,7 @@ export function DashboardView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <form onSubmit={handleSearchSubmit} className="relative flex-1 sm:flex-none sm:w-64">
+          <form onSubmit={handleSearchSubmit} className="relative basis-full sm:basis-auto sm:w-64">
             <Search className="w-3.5 h-3.5 text-[#848682] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="search"
@@ -143,6 +146,19 @@ export function DashboardView({
             <span>New Transfer</span>
           </button>
         </div>
+      </div>
+
+      <div className="av-card p-4 flex flex-wrap items-center gap-3">
+        <SamAvatar className="w-11 h-11" />
+        <div className="flex-1 min-w-[12rem]">
+          <div className="text-sm font-medium">Sam</div>
+          <div className="text-xs text-[#5C5E5B]">
+            {draftsCount ? `${draftsCount} draft ${draftsCount === 1 ? 'order is' : 'orders are'} waiting for you to check.` : 'Ask what to buy next, or get an invoice booked in.'}
+          </div>
+        </div>
+        <button type="button" onClick={() => onNavigate(draftsCount ? 'orders' : 'sam')} className="min-h-[42px] px-5 av-btn-primary text-xs cursor-pointer">
+          {draftsCount ? 'Check orders' : 'Ask Sam'}
+        </button>
       </div>
 
       {/* Top Row: Readiness Card + Workshop Overview + Attention Required */}
