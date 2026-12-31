@@ -113,6 +113,16 @@
 }
 
 @media print {
+  body.printing-labels {
+    background: #fff;
+  }
+  body.printing-labels > *:not(.label-sheet) {
+    display: none !important;
+  }
+  .label-sheet {
+    position: static !important;
+    overflow: visible !important;
+  }
   aside,
   nav,
   header {

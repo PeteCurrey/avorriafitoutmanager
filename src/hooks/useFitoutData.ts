@@ -1,8 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { addDays, todayIso } from '../lib/dates';
+import { errorMessage, isMissingTable } from '../lib/errors';
+import { countPlaced, isAssetActive } from '../lib/stock';
 import { OWNER_EMAIL, supabase } from '../lib/supabase';
 import {
   calcOutstanding,
   deriveStatus,
+  quantitiesForStatus,
   type FitoutAsset,
   type FitoutAssetDocument,
   type FitoutAssetMaintenance,
@@ -26,6 +30,100 @@ import {
   type StockAdjustmentReason,
   type TransferStatus,
 } from '../types/fitout';
+
+export const MOVEMENT_LOAD_LIMIT = 1000;
+const INSPECTION_WARNING_DAYS = 14;
+
+interface Tables {
+  categories: FitoutCategory[];
+  zones: FitoutZone[];
+  suppliers: FitoutSupplier[];
+  items: FitoutItem[];
+  purchases: FitoutPurchaseRecord[];
+  tasks: FitoutTask[];
+  locations: FitoutLocation[];
+  vehicles: FitoutVehicle[];
+  readinessItems: FitoutVehicleReadinessItem[];
+  assets: FitoutAsset[];
+  maintenance: FitoutAssetMaintenance[];
+  documents: FitoutAssetDocument[];
+  locationStock: FitoutLocationStock[];
+  transfers: FitoutTransfer[];
+  transferItems: FitoutTransferItem[];
+  movements: FitoutMovementHistory[];
+  adjustments: FitoutStockAdjustment[];
+  stocktakes: FitoutStocktake[];
+  stocktakeLines: FitoutStocktakeLine[];
+}
+
+type TableKey = keyof Tables;
+
+interface TableSource {
+  table: string;
+  order?: string;
+  descending?: boolean;
+  limit?: number;
+  /** Added by the later location & asset migrations, so may be missing on an older database. */
+  extended?: boolean;
+}
+
+const SOURCES: Record<TableKey, TableSource> = {
+  categories: { table: 'fitout_categories', order: 'sort_order' },
+  zones: { table: 'fitout_zones', order: 'sort_order' },
+  suppliers: { table: 'fitout_suppliers', order: 'name' },
+  items: { table: 'fitout_items', order: 'updated_at', descending: true },
+  purchases: { table: 'fitout_purchase_records', order: 'purchase_date', descending: true },
+  tasks: { table: 'fitout_tasks', order: 'sort_order' },
+  locations: { table: 'fitout_locations', order: 'name', extended: true },
+  vehicles: { table: 'fitout_vehicles', order: 'vehicle_name', extended: true },
+  readinessItems: { table: 'fitout_vehicle_readiness_items', order: 'sort_order', extended: true },
+  assets: { table: 'fitout_assets', order: 'updated_at', descending: true, extended: true },
+  maintenance: { table: 'fitout_asset_maintenance', order: 'performed_date', descending: true, extended: true },
+  documents: { table: 'fitout_asset_documents', order: 'created_at', descending: true, extended: true },
+  locationStock: { table: 'fitout_location_stock', extended: true },
+  transfers: { table: 'fitout_transfers', order: 'created_at', descending: true, extended: true },
+  transferItems: { table: 'fitout_transfer_items', extended: true },
+  movements: {
+    table: 'fitout_movement_history',
+    order: 'occurred_at',
+    descending: true,
+    limit: MOVEMENT_LOAD_LIMIT,
+    extended: true,
+  },
+  adjustments: {
+    table: 'fitout_stock_adjustments',
+    order: 'created_at',
+    descending: true,
+    limit: 150,
+    extended: true,
+  },
+  stocktakes: { table: 'fitout_stocktakes', order: 'started_at', descending: true, extended: true },
+  stocktakeLines: { table: 'fitout_stocktake_lines', extended: true },
+};
+
+const ALL_TABLES = Object.keys(SOURCES) as TableKey[];
+
+const EMPTY_TABLES = Object.fromEntries(ALL_TABLES.map((k) => [k, []])) as unknown as Tables;
+
+async function loadTable(key: TableKey) {
+  const { table, order, descending, limit } = SOURCES[key];
+  let query = supabase.from(table).select('*');
+  if (order) query = query.order(order, { ascending: !descending });
+  if (limit) query = query.limit(limit);
+  const { data, error } = await query;
+  return { key, rows: data ?? [], error };
+}
+
+function chunk<T>(list: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
+}
+
+export interface StockLine {
+  item_id: string;
+  quantity: number;
+}
 
 export interface OperationalAlert {
   id: string;
@@ -60,120 +158,193 @@ export interface DashboardMetrics {
 }
 
 export function useFitoutData(enabled: boolean) {
-  const [categories, setCategories] = useState<FitoutCategory[]>([]);
-  const [zones, setZones] = useState<FitoutZone[]>([]);
-  const [suppliers, setSuppliers] = useState<FitoutSupplier[]>([]);
-  const [items, setItems] = useState<FitoutItem[]>([]);
-  const [purchases, setPurchases] = useState<FitoutPurchaseRecord[]>([]);
-  const [tasks, setTasks] = useState<FitoutTask[]>([]);
-
-  // Stage 2-7 Asset & Location state
-  const [locations, setLocations] = useState<FitoutLocation[]>([]);
-  const [vehicles, setVehicles] = useState<FitoutVehicle[]>([]);
-  const [readinessItems, setReadinessItems] = useState<FitoutVehicleReadinessItem[]>([]);
-  const [assets, setAssets] = useState<FitoutAsset[]>([]);
-  const [maintenance, setMaintenance] = useState<FitoutAssetMaintenance[]>([]);
-  const [documents, setDocuments] = useState<FitoutAssetDocument[]>([]);
-  const [locationStock, setLocationStock] = useState<FitoutLocationStock[]>([]);
-  const [transfers, setTransfers] = useState<FitoutTransfer[]>([]);
-  const [transferItems, setTransferItems] = useState<FitoutTransferItem[]>([]);
-  const [movements, setMovements] = useState<FitoutMovementHistory[]>([]);
-  const [adjustments, setAdjustments] = useState<FitoutStockAdjustment[]>([]);
-  const [stocktakes, setStocktakes] = useState<FitoutStocktake[]>([]);
-  const [stocktakeLines, setStocktakeLines] = useState<FitoutStocktakeLine[]>([]);
+  const [tables, setTables] = useState<Tables>(EMPTY_TABLES);
+  const {
+    categories,
+    zones,
+    suppliers,
+    items,
+    purchases,
+    tasks,
+    locations,
+    vehicles,
+    readinessItems,
+    assets,
+    maintenance,
+    documents,
+    locationStock,
+    transfers,
+    transferItems,
+    movements,
+    adjustments,
+    stocktakes,
+    stocktakeLines,
+  } = tables;
   const [assetModuleReady, setAssetModuleReady] = useState(true);
-
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
-    if (!enabled) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const [catRes, zoneRes, supRes, itemRes, purRes, taskRes] = await Promise.all([
-        supabase.from('fitout_categories').select('*').order('sort_order', { ascending: true }),
-        supabase.from('fitout_zones').select('*').order('sort_order', { ascending: true }),
-        supabase.from('fitout_suppliers').select('*').order('name', { ascending: true }),
-        supabase.from('fitout_items').select('*').order('updated_at', { ascending: false }),
-        supabase.from('fitout_purchase_records').select('*').order('purchase_date', { ascending: false }),
-        supabase.from('fitout_tasks').select('*').order('sort_order', { ascending: true }),
-      ]);
+  // Newest request per table, so a slow, older response can't overwrite a newer one.
+  const loadSeq = useRef<Partial<Record<TableKey, number>>>({});
+  // One queue per item: rapid +/- taps are saved in the order they were made.
+  const itemSaves = useRef(new Map<string, Promise<unknown>>());
 
-      const firstError =
-        catRes.error || zoneRes.error || supRes.error || itemRes.error || purRes.error || taskRes.error;
-      if (firstError) throw firstError;
+  /** Reloads the named tables (all of them by default). Resolves to false if any failed. */
+  const refresh = useCallback(
+    async (keys: TableKey[] = ALL_TABLES): Promise<boolean> => {
+      if (!enabled) return false;
+      const full = keys.length === ALL_TABLES.length;
+      if (full) setLoading(true);
+      const seq = new Map<TableKey, number>();
+      keys.forEach((k) => {
+        const next = (loadSeq.current[k] ?? 0) + 1;
+        loadSeq.current[k] = next;
+        seq.set(k, next);
+      });
 
-      setCategories((catRes.data ?? []) as FitoutCategory[]);
-      setZones((zoneRes.data ?? []) as FitoutZone[]);
-      setSuppliers((supRes.data ?? []) as FitoutSupplier[]);
-      setItems((itemRes.data ?? []) as FitoutItem[]);
-      setPurchases((purRes.data ?? []) as FitoutPurchaseRecord[]);
-      setTasks((taskRes.data ?? []) as FitoutTask[]);
+      try {
+        const results = await Promise.all(keys.map(loadTable));
+        const missing = results.some((r) => r.error && SOURCES[r.key].extended && isMissingTable(r.error));
+        const failed = results.find((r) => r.error && !(SOURCES[r.key].extended && isMissingTable(r.error)));
 
-      // Load extended Location, Asset, Transfer, and Stock tables
-      const [
-        locRes,
-        vehRes,
-        readyRes,
-        assetRes,
-        maintRes,
-        docRes,
-        stockRes,
-        trfRes,
-        trfItemRes,
-        movRes,
-        adjRes,
-        stRes,
-        stlRes,
-      ] = await Promise.all([
-        supabase.from('fitout_locations').select('*').order('name', { ascending: true }),
-        supabase.from('fitout_vehicles').select('*').order('vehicle_name', { ascending: true }),
-        supabase.from('fitout_vehicle_readiness_items').select('*').order('sort_order', { ascending: true }),
-        supabase.from('fitout_assets').select('*').order('updated_at', { ascending: false }),
-        supabase.from('fitout_asset_maintenance').select('*').order('performed_date', { ascending: false }),
-        supabase.from('fitout_asset_documents').select('*').order('created_at', { ascending: false }),
-        supabase.from('fitout_location_stock').select('*'),
-        supabase.from('fitout_transfers').select('*').order('created_at', { ascending: false }),
-        supabase.from('fitout_transfer_items').select('*'),
-        supabase.from('fitout_movement_history').select('*').order('occurred_at', { ascending: false }).limit(250),
-        supabase.from('fitout_stock_adjustments').select('*').order('created_at', { ascending: false }).limit(150),
-        supabase.from('fitout_stocktakes').select('*').order('started_at', { ascending: false }),
-        supabase.from('fitout_stocktake_lines').select('*'),
-      ]);
+        const loaded: Partial<Tables> = {};
+        results.forEach((r) => {
+          if (!r.error && loadSeq.current[r.key] === seq.get(r.key)) {
+            Object.assign(loaded, { [r.key]: r.rows });
+          }
+        });
+        setTables((prev) => ({ ...prev, ...loaded }));
+        if (missing) setAssetModuleReady(false);
+        else if (full) setAssetModuleReady(true);
 
-      const extErr = locRes.error || vehRes.error || assetRes.error;
-      if (extErr) {
-        // Migration 0003 not yet applied in Supabase
-        setAssetModuleReady(false);
-      } else {
-        setAssetModuleReady(true);
-        setLocations((locRes.data ?? []) as FitoutLocation[]);
-        setVehicles((vehRes.data ?? []) as FitoutVehicle[]);
-        setReadinessItems((readyRes.data ?? []) as FitoutVehicleReadinessItem[]);
-        setAssets((assetRes.data ?? []) as FitoutAsset[]);
-        setMaintenance((maintRes.data ?? []) as FitoutAssetMaintenance[]);
-        setDocuments((docRes.data ?? []) as FitoutAssetDocument[]);
-        setLocationStock((stockRes.data ?? []) as FitoutLocationStock[]);
-        setTransfers((trfRes.data ?? []) as FitoutTransfer[]);
-        setTransferItems((trfItemRes.data ?? []) as FitoutTransferItem[]);
-        setMovements((movRes.data ?? []) as FitoutMovementHistory[]);
-        setAdjustments((adjRes.data ?? []) as FitoutStockAdjustment[]);
-        setStocktakes((stRes.data ?? []) as FitoutStocktake[]);
-        setStocktakeLines((stlRes.data ?? []) as FitoutStocktakeLine[]);
+        if (failed) {
+          setError(`Some workshop data didn’t load, so figures may be out of date. ${errorMessage(failed.error)}`);
+        } else if (full) {
+          setError(null);
+        }
+        return !failed;
+      } catch (err) {
+        setError(errorMessage(err, 'Failed to load workshop data.'));
+        return false;
+      } finally {
+        if (full) setLoading(false);
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load workshop data.');
-    } finally {
-      setLoading(false);
-    }
-  }, [enabled]);
+    },
+    [enabled]
+  );
 
   useEffect(() => {
     if (enabled) {
       void refresh();
     }
   }, [enabled, refresh]);
+
+  const openOrderQty = (itemId: string) =>
+    purchases
+      .filter(
+        (p) =>
+          p.item_id === itemId &&
+          (p.purchase_status === 'ordered' || p.purchase_status === 'partially_received')
+      )
+      .reduce((sum, p) => sum + p.quantity - p.received_qty, 0);
+
+  /** Reloads after a save. Throws if the save worked but its history entry didn't, so the gap is visible. */
+  const finish = async (keys: TableKey[], historyError?: unknown) => {
+    await refresh(keys);
+    if (historyError) {
+      throw new Error(`Saved, but the history entry failed: ${errorMessage(historyError)}`);
+    }
+  };
+
+  /** After stock or assets are recorded somewhere, make sure "owned" is at least that many. */
+  const raiseOwnedToPlaced = async (itemIds: string[]) => {
+    for (const ids of chunk([...new Set(itemIds)], 100)) {
+      const [itemRes, stockRes, assetRes] = await Promise.all([
+        supabase.from('fitout_items').select('*').in('id', ids),
+        supabase.from('fitout_location_stock').select('item_id, quantity_on_hand').in('item_id', ids),
+        supabase.from('fitout_assets').select('item_id, status').in('item_id', ids),
+      ]);
+      const readError = itemRes.error || stockRes.error || assetRes.error;
+      if (readError) throw readError;
+      const placed = countPlaced(
+        (stockRes.data ?? []) as Array<Pick<FitoutLocationStock, 'item_id' | 'quantity_on_hand'>>,
+        (assetRes.data ?? []) as Array<Pick<FitoutAsset, 'item_id' | 'status'>>
+      );
+      await Promise.all(
+        ((itemRes.data ?? []) as FitoutItem[]).map(async (i) => {
+          const owned = placed.get(i.id) ?? 0;
+          if (owned <= i.owned_qty) return;
+          const { error: err } = await supabase
+            .from('fitout_items')
+            .update({ owned_qty: owned, status: deriveStatus(i.required_qty, owned, i.ordered_qty, i.status) })
+            .eq('id', i.id);
+          if (err) throw err;
+        })
+      );
+    }
+  };
+
+  /** Adds units to a location's stock, with an adjustment and a movement entry for each item. */
+  const addStockAt = async (
+    lines: StockLine[],
+    locationId: string,
+    reason: StockAdjustmentReason,
+    notes: string
+  ) => {
+    for (const part of chunk(lines, 100)) {
+      const { data, error: readErr } = await supabase
+        .from('fitout_location_stock')
+        .select('item_id, quantity_on_hand')
+        .eq('location_id', locationId)
+        .in('item_id', part.map((l) => l.item_id));
+      if (readErr) throw readErr;
+      const current = new Map(
+        ((data ?? []) as Array<Pick<FitoutLocationStock, 'item_id' | 'quantity_on_hand'>>).map((s) => [
+          s.item_id,
+          s.quantity_on_hand,
+        ])
+      );
+      const before = (id: string) => current.get(id) ?? 0;
+
+      const { error: stockErr } = await supabase.from('fitout_location_stock').upsert(
+        part.map((l) => ({
+          item_id: l.item_id,
+          location_id: locationId,
+          quantity_on_hand: before(l.item_id) + l.quantity,
+        })),
+        { onConflict: 'item_id,location_id' }
+      );
+      if (stockErr) throw stockErr;
+
+      const { error: adjErr } = await supabase.from('fitout_stock_adjustments').insert(
+        part.map((l) => ({
+          item_id: l.item_id,
+          location_id: locationId,
+          previous_qty: before(l.item_id),
+          adjustment_qty: l.quantity,
+          new_qty: before(l.item_id) + l.quantity,
+          reason,
+          notes,
+          adjusted_by: OWNER_EMAIL,
+        }))
+      );
+      const { error: movErr } = await supabase.from('fitout_movement_history').insert(
+        part.map((l) => ({
+          item_id: l.item_id,
+          destination_location_id: locationId,
+          quantity: l.quantity,
+          responsible_person: OWNER_EMAIL,
+          movement_type: 'stock_adjustment',
+          notes,
+        }))
+      );
+      if (adjErr || movErr) {
+        throw new Error(`Stock saved, but its history entry failed: ${errorMessage(adjErr ?? movErr)}`);
+      }
+    }
+  };
+
+  const STOCK_TABLES: TableKey[] = ['items', 'locationStock', 'adjustments', 'movements'];
 
   const metrics: DashboardMetrics = useMemo(() => {
     const activeItems = items.filter((i) => i.status !== 'not_required');
@@ -246,7 +417,7 @@ export function useFitoutData(enabled: boolean) {
 
   const alerts: OperationalAlert[] = useMemo(() => {
     const list: OperationalAlert[] = [];
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayIso();
 
     const lostAssets = assets.filter((a) => a.status === 'lost');
     if (lostAssets.length > 0) {
@@ -271,6 +442,25 @@ export function useFitoutData(enabled: boolean) {
         severity: 'warning',
         title: `${overdueInspections.length} Overdue Inspection${overdueInspections.length > 1 ? 's' : ''}`,
         detail: overdueInspections.map((a) => a.name).slice(0, 3).join(', '),
+        target: 'assets',
+      });
+    }
+
+    const soon = addDays(today, INSPECTION_WARNING_DAYS);
+    const dueSoon = assets.filter(
+      (a) =>
+        a.status !== 'retired' &&
+        a.status !== 'disposed' &&
+        a.next_inspection_date &&
+        a.next_inspection_date >= today &&
+        a.next_inspection_date <= soon
+    );
+    if (dueSoon.length > 0) {
+      list.push({
+        id: 'inspections-due-soon',
+        severity: 'warning',
+        title: `${dueSoon.length} Inspection${dueSoon.length > 1 ? 's' : ''} Due Soon`,
+        detail: dueSoon.map((a) => a.name).slice(0, 3).join(', '),
         target: 'assets',
       });
     }
@@ -314,7 +504,7 @@ export function useFitoutData(enabled: boolean) {
       status,
     });
     if (err) throw err;
-    await refresh();
+    await refresh(['items']);
   };
 
   const updateItem = async (id: string, patch: Partial<FitoutItem>) => {
@@ -323,29 +513,47 @@ export function useFitoutData(enabled: boolean) {
     const req = Math.max(0, patch.required_qty ?? existing.required_qty);
     const own = Math.max(0, patch.owned_qty ?? existing.owned_qty);
     const ord = Math.max(0, patch.ordered_qty ?? existing.ordered_qty);
-    const nextStatus =
-      patch.status !== undefined
-        ? patch.status
-        : deriveStatus(req, own, ord, existing.status);
+    const changes = {
+      ...patch,
+      required_qty: req,
+      owned_qty: own,
+      ordered_qty: ord,
+      status: patch.status ?? deriveStatus(req, own, ord, existing.status),
+    };
+    const replace = (row: Partial<FitoutItem>) =>
+      setTables((prev) => ({
+        ...prev,
+        items: prev.items.map((i) => (i.id === id ? { ...i, ...row } : i)),
+      }));
 
-    const { error: err } = await supabase
-      .from('fitout_items')
-      .update({
-        ...patch,
-        required_qty: req,
-        owned_qty: own,
-        ordered_qty: ord,
-        status: nextStatus,
-      })
-      .eq('id', id);
-    if (err) throw err;
-    await refresh();
+    // Show the change at once, then save it in turn.
+    replace(changes);
+    const save = (itemSaves.current.get(id) ?? Promise.resolve())
+      .catch(() => undefined)
+      .then(async () => {
+        const { data, error: err } = await supabase
+          .from('fitout_items')
+          .update(changes)
+          .eq('id', id)
+          .select()
+          .single();
+        if (err) throw err;
+        return data as FitoutItem;
+      });
+    itemSaves.current.set(id, save);
+    try {
+      const saved = await save;
+      if (itemSaves.current.get(id) === save) replace(saved);
+    } catch (err) {
+      await refresh(['items']);
+      throw err;
+    }
   };
 
   const deleteItem = async (id: string) => {
     const { error: err } = await supabase.from('fitout_items').delete().eq('id', id);
     if (err) throw err;
-    await refresh();
+    await refresh(['items', 'purchases', 'locationStock', 'assets']);
   };
 
   const duplicateItem = async (item: FitoutItem) => {
@@ -358,14 +566,31 @@ export function useFitoutData(enabled: boolean) {
       status: 'not_acquired',
     });
     if (err) throw err;
-    await refresh();
+    await refresh(['items']);
   };
 
   const bulkUpdateStatus = async (ids: string[], status: ItemStatus) => {
-    if (ids.length === 0) return;
-    const { error: err } = await supabase.from('fitout_items').update({ status }).in('id', ids);
-    if (err) throw err;
-    await refresh();
+    // Items that end up with the same numbers are saved together.
+    const groups = new Map<string, { change: Partial<FitoutItem>; ids: string[] }>();
+    items
+      .filter((i) => ids.includes(i.id))
+      .forEach((i) => {
+        const change = quantitiesForStatus(i, status, openOrderQty(i.id));
+        const key = JSON.stringify(change);
+        const group = groups.get(key) ?? { change, ids: [] as string[] };
+        group.ids.push(i.id);
+        groups.set(key, group);
+      });
+    try {
+      for (const { change, ids: groupIds } of groups.values()) {
+        for (const part of chunk(groupIds, 100)) {
+          const { error: err } = await supabase.from('fitout_items').update(change).in('id', part);
+          if (err) throw err;
+        }
+      }
+    } finally {
+      await refresh(['items']);
+    }
   };
 
   // Purchases
@@ -380,14 +605,16 @@ export function useFitoutData(enabled: boolean) {
     purchase_date?: string;
     received_date?: string | null;
     notes?: string | null;
+    place_location_id?: string | null;
   }) => {
+    const { place_location_id: placeAt, ...record } = payload;
     const receivedQty =
       payload.purchase_status === 'received'
         ? payload.quantity
         : Math.min(payload.quantity, Math.max(0, payload.received_qty ?? 0));
 
     const { error: err } = await supabase.from('fitout_purchase_records').insert({
-      ...payload,
+      ...record,
       received_qty: receivedQty,
       purchase_date: payload.purchase_date || new Date().toISOString().slice(0, 10),
       received_date:
@@ -396,56 +623,100 @@ export function useFitoutData(enabled: boolean) {
           : payload.received_date ?? null,
     });
     if (err) throw err;
-    await refresh();
+    await placeReceived(payload.item_id, receivedQty, placeAt);
   };
 
-  const updatePurchase = async (id: string, patch: Partial<FitoutPurchaseRecord>) => {
-    const { error: err } = await supabase.from('fitout_purchase_records').update(patch).eq('id', id);
+  /** Books delivered units into a location, then reloads. The delivery itself is already saved. */
+  const placeReceived = async (itemId: string, quantity: number, locationId?: string | null) => {
+    let placeError: unknown;
+    if (locationId && quantity > 0) {
+      try {
+        await addStockAt([{ item_id: itemId, quantity }], locationId, 'received', 'Delivery received');
+      } catch (err) {
+        placeError = err;
+      }
+    }
+    await refresh(['purchases', ...STOCK_TABLES]);
+    if (placeError) {
+      throw new Error(
+        `Delivery recorded, but it may not have been put in its location. Check the location’s stock. ${errorMessage(placeError)}`
+      );
+    }
+  };
+
+  const receivePurchase = async (purchase: FitoutPurchaseRecord, quantity: number, locationId?: string | null) => {
+    const arriving = Math.min(quantity, purchase.quantity - purchase.received_qty);
+    if (arriving <= 0) return;
+    const received = purchase.received_qty + arriving;
+    const { error: err } = await supabase
+      .from('fitout_purchase_records')
+      .update({
+        received_qty: received,
+        purchase_status: received >= purchase.quantity ? 'received' : 'partially_received',
+        received_date: todayIso(),
+      })
+      .eq('id', purchase.id);
     if (err) throw err;
-    await refresh();
+    await placeReceived(purchase.item_id, arriving, locationId);
+  };
+
+  /** Cancels what hasn't arrived. Anything already received stays owned and stays in the spend. */
+  const cancelPurchase = async (purchase: FitoutPurchaseRecord) => {
+    const undelivered = purchase.quantity - purchase.received_qty;
+    const patch: Partial<FitoutPurchaseRecord> =
+      purchase.received_qty > 0
+        ? {
+            quantity: purchase.received_qty,
+            purchase_status: 'received',
+            notes: [purchase.notes, `${undelivered} undelivered cancelled ${todayIso()}`].filter(Boolean).join(' · '),
+          }
+        : { purchase_status: 'cancelled' };
+    const { error: err } = await supabase.from('fitout_purchase_records').update(patch).eq('id', purchase.id);
+    if (err) throw err;
+    await refresh(['purchases', 'items']);
   };
 
   // Zones, Tasks, Suppliers
   const updateZone = async (id: string, patch: Partial<FitoutZone>) => {
     const { error: err } = await supabase.from('fitout_zones').update(patch).eq('id', id);
     if (err) throw err;
-    await refresh();
+    await refresh(['zones']);
   };
 
   const createTask = async (payload: Partial<FitoutTask>) => {
     const { error: err } = await supabase.from('fitout_tasks').insert(payload);
     if (err) throw err;
-    await refresh();
+    await refresh(['tasks']);
   };
 
   const updateTask = async (id: string, patch: Partial<FitoutTask>) => {
     const { error: err } = await supabase.from('fitout_tasks').update(patch).eq('id', id);
     if (err) throw err;
-    await refresh();
+    await refresh(['tasks']);
   };
 
   const deleteTask = async (id: string) => {
     const { error: err } = await supabase.from('fitout_tasks').delete().eq('id', id);
     if (err) throw err;
-    await refresh();
+    await refresh(['tasks']);
   };
 
   const createSupplier = async (payload: Partial<FitoutSupplier>) => {
     const { error: err } = await supabase.from('fitout_suppliers').insert(payload);
     if (err) throw err;
-    await refresh();
+    await refresh(['suppliers']);
   };
 
   const updateSupplier = async (id: string, patch: Partial<FitoutSupplier>) => {
     const { error: err } = await supabase.from('fitout_suppliers').update(patch).eq('id', id);
     if (err) throw err;
-    await refresh();
+    await refresh(['suppliers']);
   };
 
   const deleteSupplier = async (id: string) => {
     const { error: err } = await supabase.from('fitout_suppliers').delete().eq('id', id);
     if (err) throw err;
-    await refresh();
+    await refresh(['suppliers', 'items', 'purchases', 'assets']);
   };
 
   // Locations & Vehicles
@@ -475,31 +746,45 @@ export function useFitoutData(enabled: boolean) {
       });
       if (vErr) throw vErr;
     }
-    await refresh();
+    await refresh(['locations', 'vehicles']);
   };
 
-  const updateLocation = async (id: string, patch: Partial<FitoutLocation>) => {
-    const { error: err } = await supabase.from('fitout_locations').update(patch).eq('id', id);
+  const updateLocation = async (
+    id: string,
+    patch: Partial<FitoutLocation>,
+    vehicleProfile?: Partial<FitoutVehicle>
+  ) => {
+    const prev = locations.find((l) => l.id === id);
+    const changes = { ...patch };
+    if (prev && patch.reference_code && prev.qr_code === `LOC:${prev.reference_code}`) {
+      changes.qr_code = `LOC:${patch.reference_code}`;
+    }
+    const { error: err } = await supabase.from('fitout_locations').update(changes).eq('id', id);
     if (err) throw err;
-    await refresh();
-  };
 
-  const updateVehicle = async (id: string, patch: Partial<FitoutVehicle>) => {
-    const { error: err } = await supabase.from('fitout_vehicles').update(patch).eq('id', id);
-    if (err) throw err;
-    await refresh();
+    if (vehicleProfile) {
+      const vehicle = vehicles.find((v) => v.location_id === id);
+      const { error: vErr } = vehicle
+        ? await supabase.from('fitout_vehicles').update(vehicleProfile).eq('id', vehicle.id)
+        : await supabase.from('fitout_vehicles').insert({ ...vehicleProfile, location_id: id });
+      if (vErr) {
+        await refresh(['locations', 'vehicles']);
+        throw vErr;
+      }
+    }
+    await refresh(['locations', 'vehicles']);
   };
 
   const createReadinessItem = async (payload: Partial<FitoutVehicleReadinessItem>) => {
     const { error: err } = await supabase.from('fitout_vehicle_readiness_items').insert(payload);
     if (err) throw err;
-    await refresh();
+    await refresh(['readinessItems']);
   };
 
   const deleteReadinessItem = async (id: string) => {
     const { error: err } = await supabase.from('fitout_vehicle_readiness_items').delete().eq('id', id);
     if (err) throw err;
-    await refresh();
+    await refresh(['readinessItems']);
   };
 
   // Assets, Maintenance & Documents
@@ -513,65 +798,113 @@ export function useFitoutData(enabled: boolean) {
       .single();
     if (err) throw err;
 
-    if (created && (created as FitoutAsset).current_location_id) {
-      await supabase.from('fitout_movement_history').insert({
-        asset_id: (created as FitoutAsset).id,
-        destination_location_id: (created as FitoutAsset).current_location_id,
+    const asset = created as FitoutAsset;
+    if (asset.item_id && isAssetActive(asset)) await raiseOwnedToPlaced([asset.item_id]);
+    let historyError: unknown;
+    if (asset.current_location_id) {
+      const { error: movErr } = await supabase.from('fitout_movement_history').insert({
+        asset_id: asset.id,
+        destination_location_id: asset.current_location_id,
         quantity: 1,
-        responsible_person: (created as FitoutAsset).assigned_person || OWNER_EMAIL,
-        new_status: (created as FitoutAsset).status,
+        responsible_person: asset.assigned_person || OWNER_EMAIL,
+        new_status: asset.status,
         movement_type: 'assignment',
         notes: 'Initial asset registration',
       });
+      historyError = movErr;
     }
-    await refresh();
+    await finish(['assets', 'items', 'movements'], historyError);
   };
 
   const updateAsset = async (id: string, patch: Partial<FitoutAsset>) => {
     const prev = assets.find((a) => a.id === id);
-    const { error: err } = await supabase.from('fitout_assets').update(patch).eq('id', id);
+    const changes = { ...patch };
+    if (prev && patch.asset_tag && prev.qr_code === `AST:${prev.asset_tag}`) {
+      changes.qr_code = `AST:${patch.asset_tag}`;
+    }
+    const { data: saved, error: err } = await supabase
+      .from('fitout_assets')
+      .update(changes)
+      .eq('id', id)
+      .select()
+      .single();
     if (err) throw err;
+    const asset = saved as FitoutAsset;
+    setTables((t) => ({ ...t, assets: t.assets.map((a) => (a.id === id ? asset : a)) }));
 
+    const touched: TableKey[] = [];
+    if (asset.item_id && isAssetActive(asset) && asset.item_id !== prev?.item_id) {
+      await raiseOwnedToPlaced([asset.item_id]);
+      touched.push('items');
+    }
+
+    let historyError: unknown;
     if (
       prev &&
       ((patch.current_location_id !== undefined && patch.current_location_id !== prev.current_location_id) ||
         (patch.assigned_person !== undefined && patch.assigned_person !== prev.assigned_person))
     ) {
-      await supabase.from('fitout_movement_history').insert({
+      const { error: movErr } = await supabase.from('fitout_movement_history').insert({
         asset_id: id,
         source_location_id: prev.current_location_id,
-        destination_location_id: patch.current_location_id ?? prev.current_location_id,
+        destination_location_id: asset.current_location_id,
         quantity: 1,
         responsible_person: patch.assigned_person ?? prev.assigned_person ?? OWNER_EMAIL,
         previous_status: prev.status,
-        new_status: patch.status ?? prev.status,
+        new_status: asset.status,
         movement_type: 'assignment',
         notes: 'Direct asset assignment / location update',
       });
+      historyError = movErr;
+      touched.push('movements');
     }
-    await refresh();
+    await finish(touched, historyError);
   };
 
   const deleteAsset = async (id: string) => {
     const { error: err } = await supabase.from('fitout_assets').delete().eq('id', id);
     if (err) throw err;
-    await refresh();
+    await refresh(['assets', 'maintenance', 'documents']);
   };
 
   const recordMaintenance = async (payload: Partial<FitoutAssetMaintenance>) => {
-    const { error: err } = await supabase.from('fitout_asset_maintenance').insert(payload);
+    const asset = assets.find((a) => a.id === payload.asset_id);
+    const performed = payload.performed_date || todayIso();
+    // A repair isn't an inspection, so it only moves the next date if one was typed in.
+    const isCheck = payload.maintenance_type !== 'repair';
+    const nextDue =
+      payload.next_due_date ||
+      (isCheck && asset?.inspection_frequency_days ? addDays(performed, asset.inspection_frequency_days) : null);
+
+    const { error: err } = await supabase
+      .from('fitout_asset_maintenance')
+      .insert({ ...payload, performed_date: performed, next_due_date: nextDue });
     if (err) throw err;
-    if (payload.asset_id && payload.status === 'completed') {
-      await supabase
+
+    if (asset && payload.status === 'completed' && (isCheck || nextDue)) {
+      const planned = asset.next_inspection_date;
+      const { error: assetErr } = await supabase
         .from('fitout_assets')
         .update({
-          last_inspection_date: payload.performed_date || new Date().toISOString().slice(0, 10),
-          next_inspection_date: payload.next_due_date ?? null,
+          ...(isCheck
+            ? {
+                last_inspection_date:
+                  asset.last_inspection_date && asset.last_inspection_date > performed
+                    ? asset.last_inspection_date
+                    : performed,
+              }
+            : {}),
+          // With no new date, keep a future one but clear the one this check has just met.
+          next_inspection_date: nextDue ?? (planned && planned > performed ? planned : null),
           maintenance_status: 'ok',
         })
-        .eq('id', payload.asset_id);
+        .eq('id', asset.id);
+      if (assetErr) {
+        await refresh(['maintenance', 'assets']);
+        throw new Error(`Logged, but the next inspection date wasn’t updated: ${errorMessage(assetErr)}`);
+      }
     }
-    await refresh();
+    await refresh(['maintenance', 'assets']);
   };
 
   const addAssetDocument = async (payload: Partial<FitoutAssetDocument>) => {
@@ -580,13 +913,13 @@ export function useFitoutData(enabled: boolean) {
       uploaded_by: payload.uploaded_by || OWNER_EMAIL,
     });
     if (err) throw err;
-    await refresh();
+    await refresh(['documents']);
   };
 
   const deleteAssetDocument = async (id: string) => {
     const { error: err } = await supabase.from('fitout_asset_documents').delete().eq('id', id);
     if (err) throw err;
-    await refresh();
+    await refresh(['documents']);
   };
 
   // Transfers
@@ -630,10 +963,14 @@ export function useFitoutData(enabled: boolean) {
         p_target_status: 'completed',
         p_responsible_person: payload.carried_out_by || OWNER_EMAIL,
       });
-      if (rpcErr) throw rpcErr;
+      if (rpcErr) {
+        // The draft is saved, so show it rather than leave it to be entered twice.
+        await refresh(['transfers', 'transferItems']);
+        throw new Error(`Saved as a draft, but not completed: ${errorMessage(rpcErr)}`);
+      }
     }
 
-    await refresh();
+    await refresh(['transfers', 'transferItems', 'assets', 'locationStock', 'movements']);
   };
 
   const executeTransferAction = async (
@@ -641,13 +978,44 @@ export function useFitoutData(enabled: boolean) {
     targetStatus: Exclude<TransferStatus, 'draft'>,
     responsiblePerson = OWNER_EMAIL
   ) => {
+    // The database puts every cancelled in-transit asset back to "available"; those held by
+    // someone should go back to "assigned", as they do when a transfer completes.
+    const lineAssetIds = transferItems.filter((l) => l.transfer_id === transferId).map((l) => l.asset_id);
+    const reassign =
+      targetStatus === 'cancelled'
+        ? assets
+            .filter((a) => a.status === 'in_transit' && a.assigned_person && lineAssetIds.includes(a.id))
+            .map((a) => a.id)
+        : [];
+
     const { error: rpcErr } = await supabase.rpc('fitout_execute_transfer', {
       p_transfer_id: transferId,
       p_target_status: targetStatus,
       p_responsible_person: responsiblePerson,
     });
     if (rpcErr) throw rpcErr;
-    await refresh();
+
+    let assignErr: unknown;
+    if (reassign.length > 0) {
+      const { error: err } = await supabase
+        .from('fitout_assets')
+        .update({ status: 'assigned' })
+        .in('id', reassign);
+      assignErr = err;
+    }
+    await refresh(['transfers', 'assets', 'locationStock', 'movements']);
+    if (assignErr) {
+      throw new Error(`Transfer cancelled, but its assets are marked Available, not Assigned: ${errorMessage(assignErr)}`);
+    }
+  };
+
+  /** Records owned units that aren't anywhere yet as being at a location. */
+  const placeOwnedStock = async (lines: StockLine[], locationId: string) => {
+    try {
+      await addStockAt(lines, locationId, 'correction', 'Owned stock put in place');
+    } finally {
+      await refresh(STOCK_TABLES);
+    }
   };
 
   // Location Stock Adjustments & Stocktaking
@@ -678,6 +1046,7 @@ export function useFitoutData(enabled: boolean) {
     );
     if (stockErr) throw stockErr;
 
+    let historyError: unknown;
     if (safeNewQty !== prevQty) {
       const { error: adjErr } = await supabase.from('fitout_stock_adjustments').insert({
         item_id: payload.item_id,
@@ -691,7 +1060,7 @@ export function useFitoutData(enabled: boolean) {
       });
       if (adjErr) throw adjErr;
 
-      await supabase.from('fitout_movement_history').insert({
+      const { error: movErr } = await supabase.from('fitout_movement_history').insert({
         item_id: payload.item_id,
         source_location_id: payload.location_id,
         destination_location_id: payload.location_id,
@@ -700,46 +1069,30 @@ export function useFitoutData(enabled: boolean) {
         movement_type: 'stock_adjustment',
         notes: `${payload.reason}: ${prevQty} -> ${safeNewQty}${payload.notes ? ` (${payload.notes})` : ''}`,
       });
+      historyError = movErr;
+      if (safeNewQty > prevQty) await raiseOwnedToPlaced([payload.item_id]);
     }
 
-    await refresh();
+    await finish(STOCK_TABLES, historyError);
   };
 
   const startStocktake = async (locationId: string, notes?: string) => {
-    const { data: st, error: err } = await supabase
-      .from('fitout_stocktakes')
-      .insert({
-        location_id: locationId,
-        status: 'in_progress',
-        started_by: OWNER_EMAIL,
-        notes: notes || null,
-      })
-      .select()
-      .single();
+    // Lines are added only as things are counted, so an uncounted item is never taken as correct.
+    const { error: err } = await supabase.from('fitout_stocktakes').insert({
+      location_id: locationId,
+      status: 'in_progress',
+      started_by: OWNER_EMAIL,
+      notes: notes || null,
+    });
     if (err) throw err;
-
-    const existingStock = locationStock.filter((s) => s.location_id === locationId);
-    if (existingStock.length > 0) {
-      const lines = existingStock.map((s) => ({
-        stocktake_id: (st as FitoutStocktake).id,
-        item_id: s.item_id,
-        expected_qty: s.quantity_on_hand,
-        counted_qty: s.quantity_on_hand,
-      }));
-      const { error: lErr } = await supabase.from('fitout_stocktake_lines').insert(lines);
-      if (lErr) throw lErr;
-    }
-
-    await refresh();
-    return st as FitoutStocktake;
+    await refresh(['stocktakes', 'stocktakeLines', 'locationStock']);
   };
 
   const upsertStocktakeLine = async (
     stocktakeId: string,
     itemId: string,
     expectedQty: number,
-    countedQty: number,
-    notes?: string
+    countedQty: number
   ) => {
     const { error: err } = await supabase.from('fitout_stocktake_lines').upsert(
       {
@@ -747,12 +1100,18 @@ export function useFitoutData(enabled: boolean) {
         item_id: itemId,
         expected_qty: Math.max(0, expectedQty),
         counted_qty: Math.max(0, countedQty),
-        notes: notes ?? null,
       },
       { onConflict: 'stocktake_id,item_id' }
     );
     if (err) throw err;
-    await refresh();
+    await refresh(['stocktakeLines']);
+  };
+
+  /** Clears a count, so the item goes back to "not counted". */
+  const removeStocktakeLine = async (lineId: string) => {
+    const { error: err } = await supabase.from('fitout_stocktake_lines').delete().eq('id', lineId);
+    if (err) throw err;
+    await refresh(['stocktakeLines']);
   };
 
   const confirmStocktake = async (stocktakeId: string) => {
@@ -761,7 +1120,23 @@ export function useFitoutData(enabled: boolean) {
       p_confirmed_by: OWNER_EMAIL,
     });
     if (rpcErr) throw rpcErr;
-    await refresh();
+    const countedUp = stocktakeLines
+      .filter((l) => l.stocktake_id === stocktakeId && l.counted_qty > l.expected_qty)
+      .map((l) => l.item_id);
+    try {
+      await raiseOwnedToPlaced(countedUp);
+    } finally {
+      await refresh(['stocktakes', 'stocktakeLines', ...STOCK_TABLES]);
+    }
+  };
+
+  const cancelStocktake = async (stocktakeId: string) => {
+    const { error: err } = await supabase
+      .from('fitout_stocktakes')
+      .update({ status: 'cancelled', completed_at: new Date().toISOString() })
+      .eq('id', stocktakeId);
+    if (err) throw err;
+    await refresh(['stocktakes']);
   };
 
   return {
@@ -796,7 +1171,8 @@ export function useFitoutData(enabled: boolean) {
     duplicateItem,
     bulkUpdateStatus,
     createPurchase,
-    updatePurchase,
+    receivePurchase,
+    cancelPurchase,
     updateZone,
     createTask,
     updateTask,
@@ -806,7 +1182,6 @@ export function useFitoutData(enabled: boolean) {
     deleteSupplier,
     createLocation,
     updateLocation,
-    updateVehicle,
     createReadinessItem,
     deleteReadinessItem,
     createAsset,
@@ -817,9 +1192,12 @@ export function useFitoutData(enabled: boolean) {
     deleteAssetDocument,
     createTransfer,
     executeTransferAction,
+    placeOwnedStock,
     adjustLocationStock,
     startStocktake,
     upsertStocktakeLine,
+    removeStocktakeLine,
     confirmStocktake,
+    cancelStocktake,
   };
 }

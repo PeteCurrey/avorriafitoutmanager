@@ -1,7 +1,7 @@
 {
   "name": "Avorria Workshop",
   "short_name": "Avorria",
-  "description": "Avorria Performance Engineering mobile workshop fitout and asset management.",
+  "description": "Avorria Performance mobile workshop fitout and asset management.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

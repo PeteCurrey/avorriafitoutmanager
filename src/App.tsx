@@ -25,6 +25,7 @@ import { TransfersView } from './components/TransfersView';
 import { ZonesView } from './components/ZonesView';
 import { useFitoutData } from './hooks/useFitoutData';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
+import { errorMessage } from './lib/errors';
 import { OWNER_USER_ID, supabase } from './lib/supabase';
 import { calcOutstanding, type FitoutItem, type ItemStatus } from './types/fitout';
 
@@ -93,7 +94,8 @@ export function App() {
         void supabase.auth.signOut();
         setSession(null);
       } else {
-        setUnauthorizedMsg(null);
+        // Signing the wrong account out also lands here, so only a real session clears the message.
+        if (nextSession) setUnauthorizedMsg(null);
         setSession(nextSession);
       }
       setAuthLoading(false);
@@ -116,7 +118,7 @@ export function App() {
         if (successMsg) showToast('success', successMsg);
         return res;
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Operation failed.';
+        const msg = errorMessage(err);
         showToast('error', msg);
         throw err;
       }
@@ -138,7 +140,7 @@ export function App() {
   }
 
   if (!isAuthorised) {
-    return <LoginScreen unauthorizedMessage={unauthorizedMsg} />;
+    return <LoginScreen unauthorizedMessage={unauthorizedMsg} onAttempt={() => setUnauthorizedMsg(null)} />;
   }
 
   const openAddDrawer = () => {
@@ -324,11 +326,11 @@ export function App() {
                 onCreateLocation={(p, v) =>
                   guardOnline(() => data.createLocation(p, v), 'Location saved').then(() => undefined)
                 }
-                onUpdateLocation={(id, p) =>
-                  guardOnline(() => data.updateLocation(id, p), 'Location updated').then(() => undefined)
+                onUpdateLocation={(id, p, v) =>
+                  guardOnline(() => data.updateLocation(id, p, v), 'Location updated').then(() => undefined)
                 }
-                onUpdateVehicle={(id, p) =>
-                  guardOnline(() => data.updateVehicle(id, p), 'Vehicle updated').then(() => undefined)
+                onPlaceStock={(lines, locId) =>
+                  guardOnline(() => data.placeOwnedStock(lines, locId), 'Stock put in place').then(() => undefined)
                 }
                 onCreateReadinessItem={(p) =>
                   guardOnline(() => data.createReadinessItem(p), 'Readiness item added').then(() => undefined)
@@ -355,6 +357,7 @@ export function App() {
             {activeNav === 'assets' && (
               <AssetRegisterView
                 assets={data.assets}
+                items={data.items}
                 locations={data.locations}
                 categories={data.categories}
                 suppliers={data.suppliers}
@@ -426,14 +429,20 @@ export function App() {
                 onAdjustStock={(p) =>
                   guardOnline(() => data.adjustLocationStock(p), 'Stock adjusted').then(() => undefined)
                 }
-                onStartStocktake={(locId, notes) =>
-                  guardOnline(() => data.startStocktake(locId, notes), 'Stocktake started').then((r) => r!)
+                onStartStocktake={(locId) =>
+                  guardOnline(() => data.startStocktake(locId), 'Stocktake started').then(() => undefined)
                 }
-                onUpsertLine={(stId, itemId, exp, cnt, notes) =>
-                  guardOnline(() => data.upsertStocktakeLine(stId, itemId, exp, cnt, notes)).then(() => undefined)
+                onSaveCount={(stId, itemId, exp, cnt) =>
+                  guardOnline(() => data.upsertStocktakeLine(stId, itemId, exp, cnt)).then(() => undefined)
+                }
+                onClearCount={(lineId) =>
+                  guardOnline(() => data.removeStocktakeLine(lineId)).then(() => undefined)
                 }
                 onConfirmStocktake={(stId) =>
                   guardOnline(() => data.confirmStocktake(stId), 'Stocktake confirmed & reconciled').then(() => undefined)
+                }
+                onCancelStocktake={(stId) =>
+                  guardOnline(() => data.cancelStocktake(stId), 'Stocktake cancelled').then(() => undefined)
                 }
               />
             )}
@@ -460,8 +469,15 @@ export function App() {
                 suppliers={data.suppliers}
                 purchases={data.purchases}
                 onOrderItem={openPurchaseModal}
-                onUpdatePurchase={(id, patch) =>
-                  guardOnline(() => data.updatePurchase(id, patch), 'Purchase updated').then(() => undefined)
+                locations={data.locations}
+                onReceivePurchase={(po, qty, locId) =>
+                  guardOnline(() => data.receivePurchase(po, qty, locId), 'Delivery recorded').then(() => undefined)
+                }
+                onCancelPurchase={(po) =>
+                  guardOnline(
+                    () => data.cancelPurchase(po),
+                    po.received_qty > 0 ? 'Rest of the order cancelled' : 'Order cancelled'
+                  ).then(() => undefined)
                 }
                 onEditItem={openEditDrawer}
               />
@@ -558,13 +574,15 @@ export function App() {
 
             {activeNav === 'settings' && (
               <SettingsView
-                categories={data.categories}
-                zones={data.zones}
                 suppliers={data.suppliers}
                 items={data.items}
                 purchases={data.purchases}
-                tasks={data.tasks}
-                onRefresh={() => guardOnline(() => data.refresh(), 'Synced with Supabase').then(() => undefined)}
+                onBackup={(save) => guardOnline(save, 'Full backup saved').then(() => undefined)}
+                onRefresh={() =>
+                  guardOnline(async () => {
+                    if (!(await data.refresh())) throw new Error('Not everything could be reloaded. Try again.');
+                  }, 'Synced with Supabase').then(() => undefined)
+                }
                 onSignOut={() => void supabase.auth.signOut()}
               />
             )}
@@ -613,6 +631,7 @@ export function App() {
         open={purchaseModalOpen}
         items={data.items}
         suppliers={data.suppliers}
+        locations={data.locations}
         preselectedItemId={purchaseItemId}
         isOnline={isOnline}
         onClose={() => setPurchaseModalOpen(false)}

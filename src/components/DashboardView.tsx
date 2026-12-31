@@ -150,7 +150,7 @@ export function DashboardView({
         {/* Readiness Card */}
         <div className="lg:col-span-3 av-card p-5 flex flex-col justify-between gap-4">
           <div>
-            <div className="text-xs text-[#848682]">Workshop readiness</div>
+            <div className="text-xs text-[#848682]">Kit owned</div>
             <div className="text-3xl av-heading tabular-nums mt-1">{metrics.completionPct}%</div>
             <div className="text-xs text-[#5C5E5B] mt-1 tabular-nums">
               {metrics.totalOwnedQty} of {metrics.totalRequiredQty} units owned

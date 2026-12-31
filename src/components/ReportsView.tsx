@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Download, Printer } from 'lucide-react';
+import { MOVEMENT_LOAD_LIMIT } from '../hooks/useFitoutData';
 import { downloadCsv } from '../lib/csv';
 import {
   formatGBP,
@@ -103,11 +104,16 @@ export function ReportsView({
   }, [assets, locationId, categoryId, statusFilter, conditionFilter, manufacturerFilter, personFilter, locations]);
 
   const filteredMovements = useMemo(() => {
+    const scope = locationId ? getScopeIds(locationId) : null;
     return movements.filter((m) => {
       const d = m.occurred_at.slice(0, 10);
       if (dateFrom && d < dateFrom) return false;
       if (dateTo && d > dateTo) return false;
-      if (locationId && m.source_location_id !== locationId && m.destination_location_id !== locationId) {
+      if (
+        scope &&
+        !scope.includes(m.source_location_id ?? '') &&
+        !scope.includes(m.destination_location_id ?? '')
+      ) {
         return false;
       }
       if (personFilter && !(m.responsible_person ?? '').toLowerCase().includes(personFilter.toLowerCase())) {
@@ -115,7 +121,7 @@ export function ReportsView({
       }
       return true;
     });
-  }, [movements, dateFrom, dateTo, locationId, personFilter]);
+  }, [movements, dateFrom, dateTo, locationId, personFilter, locations]);
 
   const vehicleScopeIds = getScopeIds(vehicleLocId);
   const vehicleAssets = assets.filter(
@@ -152,6 +158,34 @@ export function ReportsView({
   });
 
   const manufacturers = Array.from(new Set(assets.map((a) => a.manufacturer).filter(Boolean) as string[])).sort();
+
+  const valueOf = (list: FitoutAsset[]) =>
+    list.reduce((sum, a) => sum + (Number(a.current_estimated_value ?? a.purchase_cost) || 0), 0);
+
+  // Follows the filters, and adds up to the same total as the figures above it.
+  const valuationRows = locations
+    .filter((l) => !l.parent_location_id)
+    .map((loc) => {
+      const scope = getScopeIds(loc.id);
+      const held = filteredAssets.filter((a) => a.current_location_id && scope.includes(a.current_location_id));
+      return {
+        id: loc.id,
+        name: loc.name,
+        count: held.length,
+        cost: held.reduce((sum, a) => sum + (Number(a.purchase_cost) || 0), 0),
+        value: valueOf(held),
+      };
+    });
+  const homeless = filteredAssets.filter((a) => !a.current_location_id);
+  if (homeless.length > 0) {
+    valuationRows.push({
+      id: 'none',
+      name: 'No location',
+      count: homeless.length,
+      cost: homeless.reduce((sum, a) => sum + (Number(a.purchase_cost) || 0), 0),
+      value: valueOf(homeless),
+    });
+  }
 
   const handleExportCsv = () => {
     const stamp = new Date().toISOString().slice(0, 10);
@@ -244,17 +278,47 @@ export function ReportsView({
           p.purchase_status,
         ])
       );
+    } else if (activeReport === 'valuation') {
+      downloadCsv(
+        `avorria-valuation-${stamp}.csv`,
+        ['Location', 'Assets', 'Purchase Cost (GBP)', 'Est. Value (GBP)'],
+        valuationRows.map((r) => [r.name, r.count, r.cost, r.value])
+      );
+    } else if (activeReport === 'missing_unaccounted') {
+      downloadCsv(
+        `avorria-missing-${stamp}.csv`,
+        ['Type', 'Ref/Tag', 'Name', 'Status', 'Location', 'Est. Value'],
+        [
+          ...missingAssets.map((a) => [
+            'Asset',
+            a.asset_tag,
+            a.name,
+            a.status,
+            locMap.get(a.current_location_id ?? '')?.name ?? '',
+            a.current_estimated_value ?? a.purchase_cost ?? '',
+          ]),
+          ...unresolvedTransfers.map((t) => [
+            'Open transfer',
+            t.transfer_ref,
+            `${locMap.get(t.source_location_id)?.name ?? ''} to ${locMap.get(t.destination_location_id)?.name ?? ''}`,
+            t.status,
+            '',
+            '',
+          ]),
+        ]
+      );
     } else {
       downloadCsv(
-        `avorria-report-${activeReport}-${stamp}.csv`,
-        ['Asset Tag', 'Name', 'Status', 'Condition', 'Location', 'Est. Value'],
-        filteredAssets.map((a) => [
+        `avorria-maintenance-${stamp}.csv`,
+        ['Asset Tag', 'Name', 'Status', 'Condition', 'Last Inspection', 'Next Inspection', 'Location'],
+        maintenanceAssets.map((a) => [
           a.asset_tag,
           a.name,
           a.status,
           a.condition,
+          a.last_inspection_date ?? '',
+          a.next_inspection_date ?? '',
           locMap.get(a.current_location_id ?? '')?.name ?? '',
-          a.current_estimated_value ?? a.purchase_cost ?? '',
         ])
       );
     }
@@ -265,7 +329,7 @@ export function ReportsView({
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
           <div className="text-[10px] uppercase tracking-[0.18em] text-[#848682]">
-            Avorria Performance Engineering
+            Avorria Performance
           </div>
           <h1 className="text-2xl av-heading">Operational Reports</h1>
         </div>
@@ -486,26 +550,23 @@ export function ReportsView({
               </div>
             </div>
             <div className="divide-y divide-[#161819]/[0.06]">
-              {locations
-                .filter((l) => !l.parent_location_id)
-                .map((loc) => {
-                  const scope = getScopeIds(loc.id);
-                  const val = assets
-                    .filter((a) => a.current_location_id && scope.includes(a.current_location_id))
-                    .reduce((s, a) => s + (Number(a.current_estimated_value ?? a.purchase_cost) || 0), 0);
-                  return (
-                    <div key={loc.id} className="py-2.5 flex justify-between">
-                      <span className="text-[#161819]">{loc.name}</span>
-                      <span className="tabular-nums font-medium text-[#161819]">{formatGBP(val)}</span>
-                    </div>
-                  );
-                })}
+              {valuationRows.map((r) => (
+                <div key={r.id} className="py-2.5 flex justify-between">
+                  <span className="text-[#161819]">{r.name}</span>
+                  <span className="tabular-nums font-medium text-[#161819]">{formatGBP(r.value)}</span>
+                </div>
+              ))}
             </div>
           </div>
         )}
 
         {activeReport === 'movements' && (
           <div className="divide-y divide-[#161819]/[0.06] text-xs">
+            {movements.length >= MOVEMENT_LOAD_LIMIT && (
+              <div className="pb-2.5 text-amber-800">
+                Showing the latest {MOVEMENT_LOAD_LIMIT.toLocaleString('en-GB')} movements. Older ones are in the full backup.
+              </div>
+            )}
             {filteredMovements.map((m) => (
               <div key={m.id} className="py-2.5 flex justify-between gap-2">
                 <div>

@@ -6,6 +6,7 @@ import {
   formatGBP,
   type FitoutCategory,
   type FitoutItem,
+  type FitoutLocation,
   type FitoutPurchaseRecord,
   type FitoutSupplier,
   type ItemPriority,
@@ -17,8 +18,10 @@ interface ShoppingListViewProps {
   categories: FitoutCategory[];
   suppliers: FitoutSupplier[];
   purchases: FitoutPurchaseRecord[];
+  locations: FitoutLocation[];
   onOrderItem: (itemId: string) => void;
-  onUpdatePurchase: (id: string, patch: Partial<FitoutPurchaseRecord>) => Promise<void>;
+  onReceivePurchase: (purchase: FitoutPurchaseRecord, quantity: number, locationId: string | null) => Promise<void>;
+  onCancelPurchase: (purchase: FitoutPurchaseRecord) => Promise<void>;
   onEditItem: (item: FitoutItem) => void;
 }
 
@@ -27,14 +30,20 @@ export function ShoppingListView({
   categories,
   suppliers,
   purchases,
+  locations,
   onOrderItem,
-  onUpdatePurchase,
+  onReceivePurchase,
+  onCancelPurchase,
   onEditItem,
 }: ShoppingListViewProps) {
   const [priorityFilter, setPriorityFilter] = useState<'' | ItemPriority>('');
   const [supplierFilter, setSupplierFilter] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [orderStateFilter, setOrderStateFilter] = useState<'all' | 'not_ordered' | 'ordered'>('all');
+  const [receivingId, setReceivingId] = useState<string | null>(null);
+  const [arrivedQty, setArrivedQty] = useState(1);
+  const [placeAt, setPlaceAt] = useState('');
+  const [busy, setBusy] = useState(false);
   const [groupBySupplier, setGroupBySupplier] = useState(true);
 
   const supplierMap = useMemo(() => new Map(suppliers.map((s) => [s.id, s])), [suppliers]);
@@ -80,6 +89,18 @@ export function ShoppingListView({
     });
     return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]));
   }, [shoppingItems, supplierMap]);
+
+  const runOrderAction = async (action: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await action();
+      setReceivingId(null);
+    } catch {
+      // The reason has already been shown as a message.
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleExportCsv = () => {
     downloadCsv(
@@ -346,29 +367,83 @@ export function ShoppingListView({
                       {po.order_reference ? ` · Ref: ${po.order_reference}` : ''}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void onUpdatePurchase(po.id, {
-                          purchase_status: 'received',
-                          received_qty: po.quantity,
-                          received_date: new Date().toISOString().slice(0, 10),
-                        })
-                      }
-                      className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1 min-h-[38px] px-3.5 av-btn-primary text-xs cursor-pointer"
+                  {receivingId === po.id ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void runOrderAction(() => onReceivePurchase(po, arrivedQty, placeAt || null));
+                      }}
+                      className="flex flex-wrap items-end gap-2"
                     >
-                      <Check className="w-3.5 h-3.5" />
-                      Mark Received
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void onUpdatePurchase(po.id, { purchase_status: 'cancelled' })}
-                      className="min-h-[38px] px-3.5 rounded-full border border-rose-500/30 bg-rose-500/10 text-xs text-rose-700 cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                  </div>
+                      <label className="text-[11px] text-[#848682]">
+                        Arrived (of {po.quantity - po.received_qty})
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          max={po.quantity - po.received_qty}
+                          required
+                          value={arrivedQty || ''}
+                          onChange={(e) => setArrivedQty(Number(e.target.value))}
+                          className="block mt-1 w-24 min-h-[38px] av-input px-2 text-center text-sm tabular-nums"
+                        />
+                      </label>
+                      <label className="text-[11px] text-[#848682] flex-1 min-w-[10rem]">
+                        Put in
+                        <select
+                          value={placeAt}
+                          onChange={(e) => setPlaceAt(e.target.value)}
+                          className="block mt-1 w-full min-h-[38px] av-input px-2 text-xs"
+                        >
+                          <option value="">Decide later</option>
+                          {locations
+                            .filter((l) => l.status === 'active')
+                            .map((l) => (
+                              <option key={l.id} value={l.id}>
+                                {l.name} ({l.reference_code})
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                      <button
+                        type="submit"
+                        disabled={busy}
+                        className="min-h-[38px] px-3.5 av-btn-primary text-xs cursor-pointer"
+                      >
+                        {busy ? 'Saving…' : 'Save Delivery'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setReceivingId(null)}
+                        className="min-h-[38px] px-3.5 av-btn-secondary text-xs cursor-pointer"
+                      >
+                        Back
+                      </button>
+                    </form>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          setArrivedQty(po.quantity - po.received_qty);
+                          setReceivingId(po.id);
+                        }}
+                        className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1 min-h-[38px] px-3.5 av-btn-primary text-xs cursor-pointer"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        Receive
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void runOrderAction(() => onCancelPurchase(po))}
+                        className="min-h-[38px] px-3.5 rounded-full border border-rose-500/30 bg-rose-500/10 text-xs text-rose-700 cursor-pointer"
+                      >
+                        {po.received_qty > 0 ? `Cancel remaining ${po.quantity - po.received_qty}` : 'Cancel'}
+                      </button>
+                    </div>
+                  )}
                 </div>
               );
             })}

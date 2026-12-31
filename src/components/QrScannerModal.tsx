@@ -1,6 +1,43 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Search, X } from 'lucide-react';
+import { errorMessage } from '../lib/errors';
 import type { FitoutAsset, FitoutLocation } from '../types/fitout';
+
+type Decoder = (video: HTMLVideoElement) => Promise<string | null>;
+
+interface NativeDetector {
+  detect: (el: HTMLVideoElement) => Promise<Array<{ rawValue: string }>>;
+}
+
+interface NativeDetectorClass {
+  new (opts: { formats: string[] }): NativeDetector;
+  getSupportedFormats?: () => Promise<string[]>;
+}
+
+/** Uses the browser's own scanner where it has one, otherwise (iPhone Safari) reads frames with jsQR. */
+async function createDecoder(): Promise<Decoder> {
+  const Native = (window as unknown as { BarcodeDetector?: NativeDetectorClass }).BarcodeDetector;
+  const formats = await Native?.getSupportedFormats?.().catch((): string[] => []);
+  if (Native && formats?.includes('qr_code')) {
+    const detector = new Native({
+      formats: ['qr_code', 'code_128', 'ean_13'].filter((f) => formats.includes(f)),
+    });
+    return async (video) => (await detector.detect(video))[0]?.rawValue ?? null;
+  }
+
+  const { default: jsQR } = await import('jsqr');
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  return async (video) => {
+    if (!ctx || !video.videoWidth) return null;
+    const scale = Math.min(1, 640 / video.videoWidth);
+    canvas.width = Math.round(video.videoWidth * scale);
+    canvas.height = Math.round(video.videoHeight * scale);
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    return jsQR(frame.data, frame.width, frame.height)?.data || null;
+  };
+}
 
 interface QrScannerModalProps {
   open: boolean;
@@ -24,6 +61,8 @@ export function QrScannerModal({
   const [cameraError, setCameraError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const openRef = useRef(open);
+  openRef.current = open;
 
   const stopCamera = () => {
     if (streamRef.current) {
@@ -39,6 +78,7 @@ export function QrScannerModal({
       setQuery('');
       setCameraError(null);
     }
+    return stopCamera;
   }, [open]);
 
   const handleMatchCode = (raw: string) => {
@@ -49,6 +89,7 @@ export function QrScannerModal({
       (a) =>
         a.qr_code?.toLowerCase() === code ||
         a.asset_tag.toLowerCase() === code ||
+        `ast:${a.asset_tag.toLowerCase()}` === code ||
         a.serial_number?.toLowerCase() === code
     );
     if (matchedAsset) {
@@ -61,7 +102,8 @@ export function QrScannerModal({
     const matchedLoc = locations.find(
       (l) =>
         l.qr_code?.toLowerCase() === code ||
-        l.reference_code.toLowerCase() === code
+        l.reference_code.toLowerCase() === code ||
+        `loc:${l.reference_code.toLowerCase()}` === code
     );
     if (matchedLoc) {
       stopCamera();
@@ -73,57 +115,62 @@ export function QrScannerModal({
     return false;
   };
 
+  const matchRef = useRef(handleMatchCode);
+  matchRef.current = handleMatchCode;
+
   const startCamera = async () => {
     setCameraError(null);
     if (!navigator.mediaDevices?.getUserMedia) {
-      setCameraError('Camera access is not supported in this browser. Use manual lookup below.');
+      setCameraError('This browser can’t use the camera. Type the code below instead.');
       return;
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment' },
       });
+      if (!openRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       streamRef.current = stream;
       setCameraActive(true);
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-      }
-
-      const BarcodeDetectorCtor = (
-        window as unknown as {
-          BarcodeDetector?: new (opts: { formats: string[] }) => {
-            detect: (el: HTMLVideoElement) => Promise<Array<{ rawValue: string }>>;
-          };
-        }
-      ).BarcodeDetector;
-
-      if (BarcodeDetectorCtor) {
-        const detector = new BarcodeDetectorCtor({
-          formats: ['qr_code', 'code_128', 'ean_13'],
-        });
-        const tick = async () => {
-          if (!streamRef.current || !videoRef.current) return;
-          try {
-            const codes = await detector.detect(videoRef.current);
-            if (codes.length > 0 && handleMatchCode(codes[0].rawValue)) {
-              return;
-            }
-          } catch {
-            // ignore frame detection error
-          }
-          if (streamRef.current) {
-            window.setTimeout(tick, 350);
-          }
-        };
-        window.setTimeout(tick, 400);
-      } else {
-        setCameraError('Live QR auto-decode is unavailable on this browser; type the code below.');
-      }
     } catch {
-      setCameraError('Unable to access camera. Check permissions or use manual lookup below.');
+      setCameraError('The camera couldn’t be opened. Allow camera access, or type the code below.');
     }
   };
+
+  // Runs once the <video> is on the page, which is when the picture can be attached to it.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!cameraActive || !video || !streamRef.current) return;
+    let live = true;
+    let timer = 0;
+
+    const run = async () => {
+      video.srcObject = streamRef.current;
+      await video.play();
+      const decode = await createDecoder();
+      const tick = async () => {
+        if (!live) return;
+        const code = await decode(video).catch(() => null);
+        if (!live) return;
+        if (code) {
+          if (matchRef.current(code)) return;
+          setCameraError(`“${code}” isn’t in your assets or locations.`);
+        }
+        timer = window.setTimeout(() => void tick(), 250);
+      };
+      await tick();
+    };
+    run().catch((err) => {
+      if (live) setCameraError(errorMessage(err, 'The scanner couldn’t start. Type the code below instead.'));
+    });
+
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+  }, [cameraActive]);
 
   if (!open) return null;
 

@@ -1,50 +1,47 @@
+import { useState } from 'react';
 import { Download, RefreshCw } from 'lucide-react';
+import { BACKUP_TABLES, readFullBackup } from '../lib/backup';
 import { downloadCsv, downloadJson } from '../lib/csv';
 import { OWNER_EMAIL, OWNER_USER_ID } from '../lib/supabase';
 import type {
-  FitoutCategory,
   FitoutItem,
   FitoutPurchaseRecord,
   FitoutSupplier,
-  FitoutTask,
-  FitoutZone,
 } from '../types/fitout';
 
 interface SettingsViewProps {
-  categories: FitoutCategory[];
-  zones: FitoutZone[];
   suppliers: FitoutSupplier[];
   items: FitoutItem[];
   purchases: FitoutPurchaseRecord[];
-  tasks: FitoutTask[];
+  onBackup: (save: () => Promise<void>) => Promise<void>;
   onRefresh: () => Promise<void>;
   onSignOut: () => void;
 }
 
 export function SettingsView({
-  categories,
-  zones,
   suppliers,
   items,
   purchases,
-  tasks,
+  onBackup,
   onRefresh,
   onSignOut,
 }: SettingsViewProps) {
   const dateStamp = new Date().toISOString().slice(0, 10);
 
-  const exportFullBackup = () => {
-    downloadJson(`avorria-fitout-backup-${dateStamp}.json`, {
-      exportedAt: new Date().toISOString(),
-      project: 'Avorria Workshop Fitout Manager',
-      supabaseProjectRef: 'srwnksmwmnctpuntsdxf',
-      categories,
-      zones,
-      suppliers,
-      items,
-      purchases,
-      tasks,
-    });
+  const [backingUp, setBackingUp] = useState(false);
+
+  const exportFullBackup = async () => {
+    setBackingUp(true);
+    try {
+      await onBackup(async () => {
+        const backup = await readFullBackup();
+        downloadJson(`avorria-fitout-backup-${dateStamp}.json`, backup);
+      });
+    } catch {
+      // Already shown as a message; no file is saved unless every table was read.
+    } finally {
+      setBackingUp(false);
+    }
   };
 
   const exportPurchasesCsv = () => {
@@ -111,17 +108,19 @@ export function SettingsView({
           Export &amp; Backup
         </h2>
         <p className="text-xs text-[#5C5E5B] leading-relaxed">
-          Download a complete JSON snapshot of all workshop inventory, zones, suppliers, purchase
-          records, and fitout tasks, or export individual CSV reports.
+          Download everything in this app as one file: all {BACKUP_TABLES.length} tables, including assets,
+          locations, van stock, transfers, stocktakes and maintenance. Asset photos are included; linked
+          documents are saved as links only.
         </p>
         <div className="flex flex-wrap gap-2.5">
           <button
             type="button"
-            onClick={exportFullBackup}
+            disabled={backingUp}
+            onClick={() => void exportFullBackup()}
             className="inline-flex items-center gap-1.5 min-h-[42px] px-4 av-btn-primary text-xs cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
-            Download Full JSON Backup
+            {backingUp ? 'Preparing Backup…' : 'Download Full JSON Backup'}
           </button>
           <button
             type="button"

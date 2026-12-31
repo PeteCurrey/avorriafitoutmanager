@@ -1,6 +1,6 @@
 # Avorria Workshop Fitout Manager
 
-Internal workshop fitout, procurement, and equipment inventory manager for **Avorria Performance Engineering** (Mercedes-Benz Sprinter L3H2 mobile bicycle workshop).
+Internal workshop fitout, procurement, and equipment inventory manager for **Avorria Performance** (Mercedes-Benz Sprinter L3H2 mobile bicycle workshop).
 
 ## Stack
 - **Frontend:** Vite + React + TypeScript + Tailwind CSS

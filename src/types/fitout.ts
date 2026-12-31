@@ -451,6 +451,34 @@ export function deriveStatus(
   return 'not_acquired';
 }
 
+/**
+ * Quantities that make a chosen status true, so "Mark owned" really does mean owned.
+ * `openOrderQty` is what is still due on recorded purchases, which must stay on order.
+ */
+export function quantitiesForStatus(
+  item: Pick<FitoutItem, 'required_qty' | 'owned_qty' | 'ordered_qty'>,
+  status: ItemStatus,
+  openOrderQty: number
+): Pick<FitoutItem, 'owned_qty' | 'ordered_qty' | 'status'> {
+  let owned = item.owned_qty;
+  let ordered = item.ordered_qty;
+  if (status === 'not_required') return { owned_qty: owned, ordered_qty: ordered, status };
+  if (status === 'owned') {
+    owned = Math.max(owned, item.required_qty, 1);
+    ordered = openOrderQty;
+  } else if (status === 'ordered') {
+    ordered = Math.max(ordered, item.required_qty - owned);
+  } else if (status === 'not_acquired') {
+    owned = 0;
+    ordered = openOrderQty;
+  }
+  return {
+    owned_qty: owned,
+    ordered_qty: ordered,
+    status: status === 'owned' ? 'owned' : deriveStatus(item.required_qty, owned, ordered, 'not_acquired'),
+  };
+}
+
 export function formatGBP(amount: number | null | undefined): string {
   if (amount === null || amount === undefined || Number.isNaN(amount)) return '—';
   return new Intl.NumberFormat('en-GB', {

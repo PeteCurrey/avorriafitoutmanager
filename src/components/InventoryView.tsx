@@ -209,6 +209,12 @@ export function InventoryView({
 
   const handleApplyBulk = async () => {
     if (selectedIds.length === 0) return;
+    if (bulkStatusValue === 'not_acquired') {
+      const owned = items.filter((i) => selectedIds.includes(i.id) && i.owned_qty > 0).length;
+      if (owned > 0 && !window.confirm(`This sets the owned quantity to 0 on ${owned} item${owned > 1 ? 's' : ''}. Continue?`)) {
+        return;
+      }
+    }
     await onBulkStatus(selectedIds, bulkStatusValue);
     setSelectedIds([]);
   };

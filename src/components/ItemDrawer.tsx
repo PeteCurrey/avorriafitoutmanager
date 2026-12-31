@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
+import { errorMessage } from '../lib/errors';
 import {
   calcOutstanding,
   deriveStatus,
+  quantitiesForStatus,
   formatGBP,
   type FitoutCategory,
   type FitoutItem,
@@ -145,6 +147,21 @@ export function ItemDrawer({
     }
   };
 
+  // Picking a status sets the quantities that go with it, so the two can't disagree.
+  const handleStatusChange = (next: ItemStatus) => {
+    const openOrders = itemPurchases
+      .filter((p) => p.purchase_status === 'ordered' || p.purchase_status === 'partially_received')
+      .reduce((sum, p) => sum + p.quantity - p.received_qty, 0);
+    const result = quantitiesForStatus(
+      { required_qty: requiredQty, owned_qty: ownedQty, ordered_qty: orderedQty },
+      next,
+      openOrders
+    );
+    setOwnedQty(result.owned_qty);
+    setOrderedQty(result.ordered_qty);
+    setStatus(result.status);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isOnline) {
@@ -191,7 +208,7 @@ export function ItemDrawer({
       );
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save item.');
+      setError(errorMessage(err, 'Failed to save item.'));
     } finally {
       setSaving(false);
     }
@@ -358,7 +375,7 @@ export function ItemDrawer({
                 <label className="block text-[10px] uppercase text-[#848682] mb-1">Status</label>
                 <select
                   value={status}
-                  onChange={(e) => setStatus(e.target.value as ItemStatus)}
+                  onChange={(e) => handleStatusChange(e.target.value as ItemStatus)}
                   className="w-full min-h-[42px] av-input px-3 text-sm"
                 >
                   <option value="not_acquired">Not acquired</option>

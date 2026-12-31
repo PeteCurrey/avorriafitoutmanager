@@ -4,17 +4,19 @@ import { OWNER_EMAIL, supabase } from '../lib/supabase';
 
 interface LoginScreenProps {
   unauthorizedMessage?: string | null;
+  onAttempt: () => void;
 }
 
-export function LoginScreen({ unauthorizedMessage }: LoginScreenProps) {
+export function LoginScreen({ unauthorizedMessage, onAttempt }: LoginScreenProps) {
   const [email, setEmail] = useState(OWNER_EMAIL);
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(unauthorizedMessage ?? null);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    onAttempt();
     setSubmitting(true);
     try {
       const { error: authError } = await supabase.auth.signInWithPassword({
@@ -31,6 +33,8 @@ export function LoginScreen({ unauthorizedMessage }: LoginScreenProps) {
     }
   };
 
+  const message = error ?? unauthorizedMessage;
+
   return (
     <div className="min-h-screen bg-[#E8E8E5] text-[#161819] flex flex-col justify-center items-center px-6">
       <div className="w-full max-w-sm av-card p-8">
@@ -39,7 +43,7 @@ export function LoginScreen({ unauthorizedMessage }: LoginScreenProps) {
             AVORRIA
           </div>
           <div className="text-[10px] tracking-[0.18em] text-[#848682] uppercase mt-1">
-            Performance Engineering
+            Performance
           </div>
         </div>
 
@@ -82,9 +86,9 @@ export function LoginScreen({ unauthorizedMessage }: LoginScreenProps) {
             />
           </div>
 
-          {error && (
+          {message && (
             <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-800">
-              {error}
+              {message}
             </div>
           )}
 

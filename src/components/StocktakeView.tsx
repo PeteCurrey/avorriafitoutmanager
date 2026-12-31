@@ -27,15 +27,45 @@ interface StocktakeViewProps {
     reason: StockAdjustmentReason;
     notes?: string;
   }) => Promise<void>;
-  onStartStocktake: (locationId: string, notes?: string) => Promise<FitoutStocktake>;
-  onUpsertLine: (
-    stocktakeId: string,
-    itemId: string,
-    expectedQty: number,
-    countedQty: number,
-    notes?: string
-  ) => Promise<void>;
+  onStartStocktake: (locationId: string) => Promise<void>;
+  onSaveCount: (stocktakeId: string, itemId: string, expectedQty: number, countedQty: number) => Promise<void>;
+  onClearCount: (lineId: string) => Promise<void>;
   onConfirmStocktake: (stocktakeId: string) => Promise<void>;
+  onCancelStocktake: (stocktakeId: string) => Promise<void>;
+}
+
+interface CountInputProps {
+  label: string;
+  /** The saved count, or null when the item hasn't been counted. */
+  saved: number | null;
+  onSave: (count: number | null) => Promise<void>;
+}
+
+/** Saves when you leave the box or press return, not on every key press. */
+function CountInput({ label, saved, onSave }: CountInputProps) {
+  const savedText = saved === null ? '' : String(saved);
+  const [text, setText] = useState(savedText);
+
+  const commit = () => {
+    if (text === savedText) return;
+    const count = text === '' ? null : Math.max(0, Math.floor(Number(text)));
+    onSave(count).catch(() => setText(savedText));
+  };
+
+  return (
+    <input
+      type="number"
+      inputMode="numeric"
+      min={0}
+      aria-label={label}
+      placeholder="Count"
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+      className="w-20 min-h-[40px] av-input px-2 text-center text-sm tabular-nums"
+    />
+  );
 }
 
 export function StocktakeView({
@@ -48,13 +78,18 @@ export function StocktakeView({
   presetLocationId,
   onAdjustStock,
   onStartStocktake,
-  onUpsertLine,
+  onSaveCount,
+  onClearCount,
   onConfirmStocktake,
+  onCancelStocktake,
 }: StocktakeViewProps) {
-  const [selectedLocId, setSelectedLocId] = useState(presetLocationId || locations[0]?.id || '');
-  const [activeStocktakeId, setActiveStocktakeId] = useState<string | null>(
-    stocktakes.find((s) => s.status === 'in_progress')?.id ?? null
+  const [selectedLocId, setSelectedLocId] = useState(
+    presetLocationId ||
+      stocktakes.find((s) => s.status === 'in_progress')?.location_id ||
+      locations[0]?.id ||
+      ''
   );
+  const [busy, setBusy] = useState(false);
 
   const [adjOpen, setAdjOpen] = useState(false);
   const [adjItemId, setAdjItemId] = useState(items[0]?.id ?? '');
@@ -64,7 +99,7 @@ export function StocktakeView({
   const [adjNotes, setAdjNotes] = useState('');
 
   const [addLineItemId, setAddLineItemId] = useState('');
-  const [addLineCount, setAddLineCount] = useState(0);
+  const [addLineCount, setAddLineCount] = useState(1);
 
   const itemMap = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   const locMap = useMemo(() => new Map(locations.map((l) => [l.id, l])), [locations]);
@@ -74,21 +109,53 @@ export function StocktakeView({
     [locationStock, selectedLocId]
   );
 
-  const activeStocktake = activeStocktakeId
-    ? stocktakes.find((s) => s.id === activeStocktakeId) ?? null
-    : null;
-  const activeLines = activeStocktake
-    ? stocktakeLines.filter((l) => l.stocktake_id === activeStocktake.id)
-    : [];
+  const inProgress = stocktakes.filter((s) => s.status === 'in_progress');
+  const activeStocktake = inProgress.find((s) => s.location_id === selectedLocId) ?? null;
+  const elsewhere = inProgress.filter((s) => s.location_id !== selectedLocId);
+  const childLocations = locations.filter((l) => l.parent_location_id === selectedLocId);
 
-  const handleOpenAdjustment = (itemId?: string) => {
-    const chosenId = itemId || items[0]?.id || '';
-    setAdjItemId(chosenId);
-    const existing = locationStock.find(
-      (s) => s.item_id === chosenId && s.location_id === selectedLocId
+  // Everything recorded here, plus anything found here that wasn't recorded.
+  const countRows = useMemo(() => {
+    if (!activeStocktake) return [];
+    const counted = new Map(
+      stocktakeLines.filter((l) => l.stocktake_id === activeStocktake.id).map((l) => [l.item_id, l])
     );
+    const recorded = locationStock.filter((s) => s.location_id === activeStocktake.location_id);
+    const recordedIds = new Set(recorded.map((s) => s.item_id));
+    const rows = [
+      ...recorded
+        .filter((s) => s.quantity_on_hand > 0 || counted.has(s.item_id))
+        .map((s) => ({ itemId: s.item_id, expected: s.quantity_on_hand, line: counted.get(s.item_id) })),
+      ...[...counted.values()]
+        .filter((l) => !recordedIds.has(l.item_id))
+        .map((l) => ({ itemId: l.item_id, expected: 0, line: l as FitoutStocktakeLine | undefined })),
+    ];
+    const nameOf = (id: string) => itemMap.get(id)?.name ?? '';
+    return rows.sort((a, b) => nameOf(a.itemId).localeCompare(nameOf(b.itemId)));
+  }, [activeStocktake, stocktakeLines, locationStock, itemMap]);
+  const countedCount = countRows.filter((r) => r.line).length;
+  const listedIds = new Set(countRows.map((r) => r.itemId));
+
+  const run = async (action: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await action();
+    } catch {
+      // The reason has already been shown as a message.
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const loadAdjustment = (itemId: string) => {
+    const existing = locationStock.find((s) => s.item_id === itemId && s.location_id === selectedLocId);
+    setAdjItemId(itemId);
     setAdjNewQty(existing?.quantity_on_hand ?? 0);
     setAdjMinLevel(existing?.min_stock_level ?? 0);
+  };
+
+  const handleOpenAdjustment = (itemId?: string) => {
+    loadAdjustment(itemId || items[0]?.id || '');
     setAdjReason('correction');
     setAdjNotes('');
     setAdjOpen(true);
@@ -115,11 +182,8 @@ export function StocktakeView({
           </button>
           <button
             type="button"
-            onClick={async () => {
-              if (!selectedLocId) return;
-              const st = await onStartStocktake(selectedLocId);
-              setActiveStocktakeId(st.id);
-            }}
+            disabled={busy || !selectedLocId || Boolean(activeStocktake)}
+            onClick={() => void run(() => onStartStocktake(selectedLocId))}
             className="inline-flex items-center gap-1.5 min-h-[40px] px-4 av-btn-primary text-xs cursor-pointer"
           >
             <ClipboardList className="w-3.5 h-3.5" />
@@ -144,10 +208,25 @@ export function StocktakeView({
             </option>
           ))}
         </select>
+        {childLocations.length > 0 && (
+          <p className="text-[11px] text-[#848682] mt-1">
+            Storage inside this location is counted separately: {childLocations.map((l) => l.name).join(', ')}.
+          </p>
+        )}
+        {elsewhere.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => setSelectedLocId(s.location_id)}
+            className="block text-[11px] text-amber-800 underline mt-1.5 cursor-pointer"
+          >
+            Unfinished stocktake at {locMap.get(s.location_id)?.name ?? 'another location'}
+          </button>
+        ))}
       </div>
 
       {/* Active Stocktake Session */}
-      {activeStocktake && activeStocktake.status === 'in_progress' && (
+      {activeStocktake && (
         <div className="av-card p-5 space-y-4 border-[#89917A]/50">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[#161819]/[0.06] pb-3">
             <div>
@@ -155,51 +234,77 @@ export function StocktakeView({
                 Active Stocktake &middot; {locMap.get(activeStocktake.location_id)?.name}
               </div>
               <div className="text-xs text-[#5C5E5B] mt-0.5">
-                Enter physical counts below. Stock balances are only updated when you confirm.
+                {countedCount} of {countRows.length} counted. Anything left blank keeps its current quantity.
+                Nothing changes until you confirm.
               </div>
             </div>
-            <button
-              type="button"
-              onClick={async () => {
-                await onConfirmStocktake(activeStocktake.id);
-                setActiveStocktakeId(null);
-              }}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 av-btn-primary text-xs cursor-pointer"
-            >
-              <Check className="w-4 h-4" />
-              Confirm Stocktake
-            </button>
+            <div className="flex gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  if (window.confirm('Cancel this stocktake? The counts will be discarded.')) {
+                    void run(() => onCancelStocktake(activeStocktake.id));
+                  }
+                }}
+                className="min-h-[40px] px-4 av-btn-secondary text-xs cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={busy || countedCount === 0}
+                onClick={() => {
+                  const missed = countRows.length - countedCount;
+                  if (
+                    missed === 0 ||
+                    window.confirm(`${missed} item${missed > 1 ? 's haven’t' : ' hasn’t'} been counted and will stay unchanged. Confirm anyway?`)
+                  ) {
+                    void run(() => onConfirmStocktake(activeStocktake.id));
+                  }
+                }}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 av-btn-primary text-xs cursor-pointer"
+              >
+                <Check className="w-4 h-4" />
+                Confirm Stocktake
+              </button>
+            </div>
           </div>
 
           <div className="divide-y divide-[#161819]/[0.06] av-card-muted">
-            {activeLines.map((line) => {
-              const it = itemMap.get(line.item_id);
-              const diff = line.counted_qty - line.expected_qty;
+            {countRows.length === 0 && (
+              <div className="p-3.5 text-xs text-[#848682]">
+                Nothing is recorded here yet. Add what you find below.
+              </div>
+            )}
+            {countRows.map(({ itemId, expected, line }) => {
+              const diff = line ? line.counted_qty - expected : 0;
               return (
-                <div key={line.id} className="p-3.5 flex items-center justify-between gap-3 text-xs">
+                <div key={itemId} className="p-3.5 flex items-center justify-between gap-3 text-xs">
                   <div className="min-w-0">
-                    <div className="font-medium text-[#161819] truncate">{it?.name ?? 'Item'}</div>
+                    <div className="font-medium text-[#161819] truncate">{itemMap.get(itemId)?.name ?? 'Item'}</div>
                     <div className="text-[11px] text-[#848682] tabular-nums">
-                      Expected: {line.expected_qty} &middot; Discrepancy:{' '}
-                      <span className={diff === 0 ? 'text-[#4b523f]' : 'text-amber-700 font-semibold'}>
-                        {diff > 0 ? `+${diff}` : diff}
-                      </span>
+                      Expected: {expected} &middot;{' '}
+                      {!line ? (
+                        'Not counted'
+                      ) : diff === 0 ? (
+                        <span className="text-[#4b523f]">Matches</span>
+                      ) : (
+                        <span className="text-amber-700 font-semibold">{diff > 0 ? `+${diff}` : diff}</span>
+                      )}
                     </div>
                   </div>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min={0}
-                    value={line.counted_qty}
-                    onChange={(e) =>
-                      void onUpsertLine(
-                        activeStocktake.id,
-                        line.item_id,
-                        line.expected_qty,
-                        Math.max(0, Number(e.target.value))
-                      )
+                  <CountInput
+                    key={`${activeStocktake.id}-${itemId}-${line?.counted_qty ?? 'blank'}`}
+                    label={`Counted ${itemMap.get(itemId)?.name ?? 'item'}`}
+                    saved={line?.counted_qty ?? null}
+                    onSave={(count) =>
+                      count === null
+                        ? line
+                          ? onClearCount(line.id)
+                          : Promise.resolve()
+                        : onSaveCount(activeStocktake.id, itemId, expected, count)
                     }
-                    className="w-20 min-h-[40px] av-input px-2 text-center text-sm tabular-nums"
                   />
                 </div>
               );
@@ -213,7 +318,7 @@ export function StocktakeView({
               className="flex-1 min-h-[40px] av-input px-2.5 text-xs"
             >
               <option value="">Add unrecorded item to count…</option>
-              {items.map((it) => (
+              {items.filter((it) => !listedIds.has(it.id)).map((it) => (
                 <option key={it.id} value={it.id}>
                   {it.name}
                 </option>
@@ -229,12 +334,14 @@ export function StocktakeView({
             />
             <button
               type="button"
-              onClick={async () => {
-                if (!addLineItemId) return;
-                await onUpsertLine(activeStocktake.id, addLineItemId, 0, addLineCount);
-                setAddLineItemId('');
-                setAddLineCount(0);
-              }}
+              disabled={busy || !addLineItemId || addLineCount < 1}
+              onClick={() =>
+                void run(async () => {
+                  await onSaveCount(activeStocktake.id, addLineItemId, 0, addLineCount);
+                  setAddLineItemId('');
+                  setAddLineCount(1);
+                })
+              }
               className="min-h-[40px] px-4 av-btn-secondary text-xs cursor-pointer"
             >
               Add Count
@@ -320,15 +427,17 @@ export function StocktakeView({
             onSubmit={async (e) => {
               e.preventDefault();
               if (!selectedLocId || !adjItemId) return;
-              await onAdjustStock({
-                item_id: adjItemId,
-                location_id: selectedLocId,
-                new_qty: adjNewQty,
-                min_stock_level: adjMinLevel,
-                reason: adjReason,
-                notes: adjNotes.trim() || undefined,
+              await run(async () => {
+                await onAdjustStock({
+                  item_id: adjItemId,
+                  location_id: selectedLocId,
+                  new_qty: adjNewQty,
+                  min_stock_level: adjMinLevel,
+                  reason: adjReason,
+                  notes: adjNotes.trim() || undefined,
+                });
+                setAdjOpen(false);
               });
-              setAdjOpen(false);
             }}
             className="relative z-10 w-full sm:max-w-md bg-[#F8F8F6] border border-[#DEDEDA] rounded-t-2xl sm:rounded-2xl p-5 space-y-4 shadow-xl pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
           >
@@ -343,7 +452,7 @@ export function StocktakeView({
               <label className="block text-[11px] uppercase text-[#848682] mb-1">Inventory Item</label>
               <select
                 value={adjItemId}
-                onChange={(e) => setAdjItemId(e.target.value)}
+                onChange={(e) => loadAdjustment(e.target.value)}
                 className="w-full min-h-[42px] av-input px-3 text-sm"
               >
                 {items.map((i) => (

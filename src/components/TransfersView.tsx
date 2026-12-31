@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Check, History, Plus, Truck, X } from 'lucide-react';
+import { errorMessage } from '../lib/errors';
 import { OWNER_EMAIL } from '../lib/supabase';
 import type {
   FitoutAsset,
@@ -156,7 +157,7 @@ export function TransfersView({
       setLines([]);
       setNotes('');
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Transfer failed.');
+      setFormError(errorMessage(err, 'Transfer failed.'));
     } finally {
       setSubmitting(false);
     }

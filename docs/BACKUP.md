@@ -3,13 +3,8 @@
 ## 1. Application-Level Export (Recommended Weekly)
 1. Sign in to `https://workshop.avorria.com` as `pete@avorria.com`.
 2. Navigate to **Settings**.
-3. Click **Download Full JSON Backup** to save a timestamped snapshot of:
-   - `fitout_categories`
-   - `fitout_zones`
-   - `fitout_suppliers`
-   - `fitout_items`
-   - `fitout_purchase_records`
-   - `fitout_tasks`
+3. Click **Download Full JSON Backup** to save every `fitout_*` table in full (listed in `src/lib/backup.ts`). The file includes `rowCounts` so you can check it. If any table can't be read, no file is saved.
+   - Asset photos are stored in the asset rows, so they are included. Documents are links, so the files behind them are not.
 4. Optionally export CSVs from **Inventory**, **Shopping List**, **Fitout Checklist**, and **Settings → Export Purchase History CSV**.
 
 ## 2. Database-Level Backup (Supabase Postgres)

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
+import { errorMessage } from '../lib/errors';
 import {
   calcOutstanding,
   formatGBP,
   type FitoutItem,
+  type FitoutLocation,
   type FitoutSupplier,
 } from '../types/fitout';
 
@@ -11,6 +13,7 @@ interface PurchaseModalProps {
   open: boolean;
   items: FitoutItem[];
   suppliers: FitoutSupplier[];
+  locations: FitoutLocation[];
   preselectedItemId?: string | null;
   isOnline: boolean;
   onClose: () => void;
@@ -25,6 +28,7 @@ interface PurchaseModalProps {
     purchase_date?: string;
     received_date?: string | null;
     notes?: string | null;
+    place_location_id?: string | null;
   }) => Promise<void>;
 }
 
@@ -32,6 +36,7 @@ export function PurchaseModal({
   open,
   items,
   suppliers,
+  locations,
   preselectedItemId,
   isOnline,
   onClose,
@@ -46,6 +51,7 @@ export function PurchaseModal({
   const [orderRef, setOrderRef] = useState('');
   const [purchaseDate, setPurchaseDate] = useState(new Date().toISOString().slice(0, 10));
   const [notes, setNotes] = useState('');
+  const [placeAt, setPlaceAt] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,7 +74,9 @@ export function PurchaseModal({
     setOrderRef('');
     setPurchaseDate(new Date().toISOString().slice(0, 10));
     setNotes('');
-  }, [open, preselectedItemId, items]);
+    setPlaceAt('');
+    // Only when it opens: a background reload must not wipe what's been typed.
+  }, [open, preselectedItemId]);
 
   if (!open) return null;
 
@@ -112,10 +120,11 @@ export function PurchaseModal({
         purchase_date: purchaseDate,
         received_date: purchaseStatus === 'received' ? purchaseDate : null,
         notes: notes.trim() || null,
+        place_location_id: purchaseStatus === 'ordered' ? null : placeAt || null,
       });
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to record purchase.');
+      setError(errorMessage(err, 'Failed to record purchase.'));
     } finally {
       setSaving(false);
     }
@@ -257,6 +266,28 @@ export function PurchaseModal({
               />
             </div>
           </div>
+
+          {purchaseStatus !== 'ordered' && (
+            <div>
+              <label className="block text-[11px] uppercase tracking-wider text-[#848682] mb-1">
+                Put received units in
+              </label>
+              <select
+                value={placeAt}
+                onChange={(e) => setPlaceAt(e.target.value)}
+                className="w-full min-h-[44px] av-input px-3 text-sm"
+              >
+                <option value="">Decide later</option>
+                {locations
+                  .filter((l) => l.status === 'active')
+                  .map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.name} ({l.reference_code})
+                    </option>
+                  ))}
+              </select>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>
